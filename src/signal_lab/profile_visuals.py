@@ -9,14 +9,24 @@ import re
 
 
 WIDTH = 720
+# System tokens: restrained EVA palette. Green is an interaction/state accent only;
+# violet builds depth; sans-serif names things, monospace labels the system.
 PALETTE = {
-    "ink": "#08060d",
-    "purple": "#21143f",
+    "ink": "#07050c",
+    "surface": "#120c22",
+    "raised": "#1a1230",
     "violet": "#7d45ff",
-    "violet_light": "#ddd0ff",
-    "violet_dim": "#503184",
+    "violet_text": "#cfc2f5",
+    "violet_dim": "#3a2a5e",
     "green": "#a6ff00",
 }
+
+MONO = "ui-monospace, SFMono-Regular, Menlo, monospace"
+SANS = "ui-sans-serif, system-ui, sans-serif"
+# Shared structural grid: main column starts x=24, metadata column x=476, separator hairline x=468.
+GUTTER_X = 24
+META_X = 476
+META_RULE_X = 468
 
 PROJECTS = (
     {
@@ -194,14 +204,14 @@ def _verified_duration_label() -> str:
         return "23.73 s"
 
 
-def _svg_text(x: int, y: int, value: str, size: int, fill: str, *, weight: int = 500, family: str = "ui-monospace, SFMono-Regular, Menlo, monospace") -> str:
+def _svg_text(x: int, y: int, value: str, size: int, fill: str, *, weight: int = 500, family: str = MONO) -> str:
     return (
         f'<text x="{x}" y="{y}" fill="{fill}" font-family="{family}" '
         f'font-size="{size}" font-weight="{weight}">{escape(value)}</text>'
     )
 
 
-def _wrap(value: str, width: int = 82) -> tuple[str, ...]:
+def _wrap(value: str, width: int = 58) -> tuple[str, ...]:
     words = value.split()
     lines: list[str] = []
     current = ""
@@ -218,23 +228,13 @@ def _wrap(value: str, width: int = 82) -> tuple[str, ...]:
 
 
 def _document(title: str, description: str, height: int, body: str) -> str:
-    """Return one fixed-width SVG document with the shared energy rail."""
+    """One fixed-width SVG document with the shared two-column grid baseline."""
     return "\n".join(
         (
             '<?xml version="1.0" encoding="UTF-8"?>',
             f'<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="{WIDTH}" height="{height}" viewBox="0 0 {WIDTH} {height}">',
             f"  <title id=\"title\">{escape(title)}</title>",
             f"  <desc id=\"desc\">{escape(description)}</desc>",
-            "  <defs>",
-            '    <linearGradient id="energy-rail" x1="0" y1="0" x2="0" y2="1">',
-            f'      <stop offset="0%" stop-color="{PALETTE["green"]}"/>',
-            f'      <stop offset="52%" stop-color="{PALETTE["violet"]}"/>',
-            f'      <stop offset="100%" stop-color="{PALETTE["green"]}"/>',
-            "    </linearGradient>",
-            "  </defs>",
-            f'  <rect width="{WIDTH}" height="{height}" fill="{PALETTE["ink"]}"/>',
-            f'  <rect data-role="energy-rail" width="11" height="{height}" fill="url(#energy-rail)"/>',
-            f'  <rect x="22" y="1" width="697" height="{height - 2}" fill="{PALETTE["purple"]}" fill-opacity="0.52" stroke="{PALETTE["violet_dim"]}"/>',
             body,
             "</svg>",
             "",
@@ -242,87 +242,154 @@ def _document(title: str, description: str, height: int, body: str) -> str:
     )
 
 
-def _section_panel(title: str, kicker: str, lines: tuple[str, ...], *, description: str, method: str | None = None, button: str | None = None) -> str:
-    height = 264 if method else 242 if button else 226
+def _hairline(x1: int, y: int, x2: int, color: str | None = None) -> str:
+    return f'  <line x1="{x1}" y1="{y}" x2="{x2}" y2="{y}" stroke="{color or PALETTE["violet_dim"]}" stroke-width="1"/>'
+
+
+def _meta_column(lines: tuple[str, ...], *, y_start: int = 40, step: int = 20) -> str:
+    """Right-side system coordinates/metadata column with a shared vertical hairline."""
+    pieces = [f'  <line x1="{META_RULE_X}" y1="34" x2="{META_RULE_X}" y2="218" stroke="{PALETTE["violet_dim"]}" stroke-width="1"/>']
+    for index, line in enumerate(lines):
+        pieces.append(_svg_text(META_X, y_start + index * step, line, 10, PALETTE["violet_dim"], weight=500))
+    return "\n".join(pieces)
+
+
+def _masthead(locale: str) -> str:
+    nav_es = "ESPAÑOL" if locale == "es" else "ENGLISH"
+    nav_en = "ENGLISH" if locale == "es" else "ESPAÑOL"
     pieces = [
-        f'  <path d="M35 45 H685" stroke="{PALETTE["violet_dim"]}" stroke-width="1"/>',
-        _svg_text(43, 28, kicker, 11, PALETTE["green"], weight=700),
-        _svg_text(43, 70, title, 24, PALETTE["violet_light"], weight=700),
+        f'  <rect width="{WIDTH}" height="236" fill="{PALETTE["ink"]}"/>',
+        _svg_text(GUTTER_X, 96, "▮", 34, PALETTE["green"], weight=700, family=SANS),
+        _svg_text(46, 98, "DANNY BANKS", 40, PALETTE["violet_text"], weight=700, family=SANS),
+        _svg_text(46, 128, "EXPERIMENTAL LANGUAGES, RUNTIMES & SYSTEMS", 13, PALETTE["green"], weight=700),
+        _svg_text(46, 150, "REPRESENTATION · EXECUTION · BEHAVIOR", 13, PALETTE["violet_text"], weight=500),
+        _svg_text(46, 174, "Evidence before narrative. Jajaja :P", 13, PALETTE["violet_text"], weight=700),
+        _meta_column(("PROFILE / 00", "LAB: PROFILE-SIGNAL", "MODE: PUBLIC", "LANG: ES · EN")),
+        f'  <rect x="{GUTTER_X}" y="214" width="672" height="2" fill="{PALETTE["green"]}"/>',
+        _svg_text(GUTTER_X, 230, f"[ {nav_es} ]", 11, PALETTE["green"], weight=700),
+        _svg_text(108, 230, f"[ {nav_en} ]", 11, PALETTE["violet_text"], weight=700),
+        _svg_text(472, 230, "DANNYBAANKS / PROFILE-01", 10, PALETTE["violet_dim"], weight=500),
     ]
-    y = 105
+    return _document("Danny Banks profile identity", "Editorial masthead with system coordinates and the evidence-first statement.", 236, "\n".join(pieces))
+
+
+def _tab(locale: str, key: str, title: str, description: str) -> str:
+    hint = "TOCA PARA ABRIR" if locale == "es" else "TAP TO OPEN"
+    pieces = [
+        f'  <rect width="{WIDTH}" height="64" fill="{PALETTE["ink"]}"/>',
+        _svg_text(GUTTER_X, 42, key, 16, PALETTE["violet_text"], weight=700, family=MONO),
+        _svg_text(72, 42, title, 15, PALETTE["violet_text"], weight=700, family=SANS),
+        _svg_text(604, 42, hint, 9, PALETTE["violet_dim"], weight=500, family=MONO),
+        _svg_text(676, 42, "▾", 16, PALETTE["green"], weight=700, family=MONO),
+        _hairline(GUTTER_X, 63, WIDTH - GUTTER_X),
+    ]
+    return _document(title, description, 64, "\n".join(pieces))
+
+
+def _content_panel(title: str, kicker: str, lines: tuple[str, ...], *, description: str, meta: tuple[str, ...], method: str | None = None, button: str | None = None) -> str:
+    height = 272 if method else 248 if button else 226
+    pieces = [
+        f'  <rect width="{WIDTH}" height="{height}" fill="{PALETTE["ink"]}"/>',
+        _svg_text(GUTTER_X, 30, kicker, 10, PALETTE["green"], weight=700, family=MONO),
+        _svg_text(GUTTER_X, 68, title, 22, PALETTE["violet_text"], weight=700, family=SANS),
+        _hairline(GUTTER_X, 88, 468),
+        ]
+    y = 122
     for line in lines:
-        pieces.append(_svg_text(43, y, line, 15, PALETTE["violet_light"]))
-        y += 28
+        pieces.append(_svg_text(GUTTER_X, y, line, 14, PALETTE["violet_text"], weight=400, family=MONO))
+        y += 30
     if method:
         pieces.extend(
             (
-                f'  <rect x="43" y="{y + 4}" width="632" height="37" fill="{PALETTE["ink"]}" stroke="{PALETTE["green"]}" stroke-width="1"/>',
-                _svg_text(55, y + 28, method, 12, PALETTE["green"], weight=700),
+                f'  <rect x="{GUTTER_X}" y="{y - 4}" width="408" height="40" fill="{PALETTE["surface"]}" stroke="{PALETTE["green"]}" stroke-width="1"/>',
+                _svg_text(GUTTER_X + 12, y + 17, method, 11, PALETTE["green"], weight=700, family=MONO),
             )
         )
     if button:
         pieces.extend(
             (
-                f'  <rect x="43" y="{y + 2}" width="210" height="35" fill="{PALETTE["green"]}"/>',
-                _svg_text(57, y + 25, button, 13, PALETTE["ink"], weight=700),
-                _svg_text(278, y + 25, "TRACE-DERIVED / STATIC WAV", 12, PALETTE["green"], weight=700),
+                f'  <rect x="{GUTTER_X}" y="{y - 4}" width="180" height="38" fill="{PALETTE["green"]}"/>',
+                _svg_text(GUTTER_X + 16, y + 16, button, 12, PALETTE["ink"], weight=700, family=MONO),
+                _svg_text(232, y + 16, "TRACE-DERIVED / STATIC WAV", 10, PALETTE["green"], weight=700, family=MONO),
             )
         )
+    pieces.append(_meta_column(meta))
     return _document(title, description, height, "\n".join(pieces))
 
 
-def _hero() -> str:
-    body = "\n".join(
-        (
-            f'  <rect x="43" y="39" width="116" height="116" fill="{PALETTE["green"]}"/>',
-            _svg_text(57, 111, "DB", 48, PALETTE["ink"], weight=700, family="ui-sans-serif, system-ui, sans-serif"),
-            _svg_text(185, 54, "DANNY BANKS", 32, PALETTE["violet_light"], weight=700, family="ui-sans-serif, system-ui, sans-serif"),
-            _svg_text(185, 83, "EXPERIMENTAL LANGUAGES, RUNTIMES & SYSTEMS", 13, PALETTE["green"], weight=700),
-            _svg_text(185, 108, "REPRESENTATION · EXECUTION · BEHAVIOR", 13, PALETTE["violet_light"], weight=700),
-            _svg_text(185, 137, "Evidence before narrative. Jajaja :P", 13, PALETTE["violet_light"]),
-            f'  <path d="M43 180 H675" stroke="{PALETTE["violet_dim"]}" stroke-width="1"/>',
-            _svg_text(43, 211, "[ ESPAÑOL ]", 12, PALETTE["green"], weight=700),
-            _svg_text(180, 211, "[ ENGLISH ]", 12, PALETTE["violet_light"], weight=700),
-            _svg_text(474, 211, "DANNYBAANKS / PROFILE", 11, PALETTE["violet_light"], weight=700),
-        )
-    )
-    return _document("Danny Banks profile identity", "Identity panel with language navigation and the profile's evidence-first statement.", 238, body)
-
-
-def _card(locale: str, project: dict[str, str]) -> str:
-    description = f"{project['name']} selected project card."
+def _card(locale: str, index: str, project: dict[str, str]) -> str:
     pieces = [
-        _svg_text(43, 31, project["tag"], 10, PALETTE["green"], weight=700),
-        _svg_text(43, 79, project["name"], 29, PALETTE["violet_light"], weight=700, family="ui-sans-serif, system-ui, sans-serif"),
-        f'  <path d="M43 97 H675" stroke="{PALETTE["violet_dim"]}" stroke-width="1"/>',
-    ]
-    for index, line in enumerate(_wrap(project[locale])):
-        pieces.append(_svg_text(43, 128 + index * 24, line, 12, PALETTE["violet_light"]))
-    pieces.append(_svg_text(43, 185, "OPEN REPOSITORY →", 11, PALETTE["green"], weight=700))
-    return _document(project["name"], description, 208, "\n".join(pieces))
+        f'  <rect width="{WIDTH}" height="192" fill="{PALETTE["ink"]}"/>',
+        _svg_text(GUTTER_X, 40, index, 12, PALETTE["green"], weight=700, family=MONO),
+        _svg_text(64, 44, project["name"], 24, PALETTE["violet_text"], weight=700, family=SANS),
+        _svg_text(64, 78, project["tag"], 10, PALETTE["green"], weight=700, family=MONO),
+        _hairline(GUTTER_X, 94, 468),
+        ]
+    for index, line in enumerate(_wrap(project[locale], 58)):
+        pieces.append(_svg_text(GUTTER_X, 120 + index * 22, line, 13, PALETTE["violet_text"], weight=400, family=MONO))
+    pieces.append(_svg_text(588, 172, "OPEN →", 11, PALETTE["green"], weight=700, family=MONO))
+    return _document(project["name"], f"{project['name']} selected project card.", 192, "\n".join(pieces))
 
 
 def _chip(name: str, kicker: str, description: str) -> str:
-    body = "\n".join(
-        (
-            _svg_text(43, 33, kicker, 10, PALETTE["green"], weight=700),
-            _svg_text(43, 68, name, 21, PALETTE["violet_light"], weight=700, family="ui-sans-serif, system-ui, sans-serif"),
-            _svg_text(652, 68, "→", 18, PALETTE["green"], weight=700),
-        )
-    )
-    return _document(name, description, 96, body)
+    pieces = [
+        f'  <rect width="{WIDTH}" height="80" fill="{PALETTE["ink"]}"/>',
+        _svg_text(GUTTER_X, 48, "→", 16, PALETTE["green"], weight=700, family=MONO),
+        _svg_text(56, 48, name, 18, PALETTE["violet_text"], weight=700, family=SANS),
+        _svg_text(640, 48, "OPEN", 10, PALETTE["violet_dim"], weight=500, family=MONO),
+        _hairline(GUTTER_X, 78, WIDTH - GUTTER_X),
+    ]
+    return _document(name, description, 80, "\n".join(pieces))
 
 
-def _tab(locale: str, key: str, title: str, description: str) -> str:
-    kicker = f"TABS / {key} · {'TOCA PARA ABRIR' if locale == 'es' else 'TAP TO OPEN'}"
-    body = "\n".join(
-        (
-            _svg_text(43, 30, kicker, 10, PALETTE["green"], weight=700),
-            _svg_text(43, 56, title, 17, PALETTE["violet_light"], weight=700, family="ui-sans-serif, system-ui, sans-serif"),
-            _svg_text(650, 56, "▾", 16, PALETTE["green"], weight=700),
-        )
+def _work_map(locale: str) -> str:
+    rows = (
+        ("LANGUAGES / SEMANTICS", "JAJAJA · H1 · intent-lang"),
+        ("MALBOLGE", "Autobolge · Translator · Engine · Walbolge"),
+        ("CROSS-LANGUAGE SYSTEMS", "MEOW-ENGINE"),
+        ("UNUSUAL REPRESENTATIONS", "FLOW"),
     )
-    return _document(title, description, 72, body)
+    pieces = [
+        f'  <rect width="{WIDTH}" height="330" fill="{PALETTE["ink"]}"/>',
+        _svg_text(GUTTER_X, 30, "MAP / 05", 10, PALETTE["green"], weight=700, family=MONO),
+        _svg_text(GUTTER_X, 68, "TRABAJO PÚBLICO" if locale == "es" else "PUBLIC WORK", 22, PALETTE["violet_text"], weight=700, family=SANS),
+        _hairline(GUTTER_X, 88, 468),
+        ]
+    y = 126
+    for label, items in rows:
+        pieces.append(_svg_text(GUTTER_X, y, label, 11, PALETTE["green"], weight=700, family=MONO))
+        pieces.append(_svg_text(252, y, items, 14, PALETTE["violet_text"], weight=400, family=MONO))
+        y += 50
+    pieces.append(_meta_column(("MAP / PM-05", "NODES: 9", "DOMAINS: 4", "EDGE: FLOW")))
+    return _document("Public work map", "Categorized public repositories map.", 330, "\n".join(pieces))
+
+
+def _toolchain(locale: str) -> str:
+    domains = ("Languages · runtimes · program synthesis · instrumentation",)
+    stack = ("Python · C · Zig · Rust · TypeScript · graphics systems",)
+    pieces = [
+        f'  <rect width="{WIDTH}" height="230" fill="{PALETTE["ink"]}"/>',
+        _svg_text(GUTTER_X, 30, "TOOLCHAIN / 06", 10, PALETTE["green"], weight=700, family=MONO),
+        _svg_text(GUTTER_X, 68, "ÁREAS / HERRAMIENTAS" if locale == "es" else "AREAS / TOOLCHAIN", 22, PALETTE["violet_text"], weight=700, family=SANS),
+        _hairline(GUTTER_X, 88, 468),
+        _svg_text(GUTTER_X, 130, "DOMAINS", 11, PALETTE["green"], weight=700, family=MONO),
+        _svg_text(180, 130, domains[0], 14, PALETTE["violet_text"], weight=400, family=MONO),
+        _svg_text(GUTTER_X, 176, "STACK", 11, PALETTE["green"], weight=700, family=MONO),
+        _svg_text(180, 176, stack[0], 14, PALETTE["violet_text"], weight=400, family=MONO),
+        _meta_column(("TOOLCHAIN / TC-06", "STACK: NATIVE", "GIT: GH-CLI", "MODE: PUBLIC")),
+    ]
+    return _document("Areas and toolchain", "Domains and technical stack as an editorial toolchain.", 230, "\n".join(pieces))
+
+
+def _footer() -> str:
+    pieces = [
+        f'  <rect width="{WIDTH}" height="96" fill="{PALETTE["ink"]}"/>',
+        _hairline(GUTTER_X, 18, WIDTH - GUTTER_X),
+        _svg_text(GUTTER_X, 52, "RECURSIVE SELF-REFERENCE", 10, PALETTE["green"], weight=700, family=MONO),
+        _svg_text(GUTTER_X, 76, "github.com/DannyBaanks", 14, PALETTE["violet_text"], weight=700, family=SANS),
+        _svg_text(668, 74, "↻", 20, PALETTE["green"], weight=700, family=MONO),
+    ]
+    return _document("GitHub profile self-link", "Recursive self-reference footer linking to the profile itself.", 96, "\n".join(pieces))
 
 
 def scan_for_red_family(svg_text: str) -> tuple[str, ...]:
@@ -367,41 +434,36 @@ def build_profile_visuals(output_dir: Path) -> tuple[Path, ...]:
     for stale in output_dir.rglob("*.svg") if output_dir.exists() else ():
         stale.unlink()
     documents: dict[str, str] = {
-        "common/hero.svg": _hero(),
-        "common/github-footer.svg": _chip(
-            "github.com/DannyBaanks", "PROFILE SELF-LINK",
-            "Direct link to the DannyBaanks GitHub profile.",
-        ),
+        "common/hero.svg": _masthead("es"),
+        "common/github-footer.svg": _footer(),
     }
     duration_label = _verified_duration_label()
     for locale, copy in LOCALIZED.items():
-        documents[f"{locale}/operating.svg"] = _section_panel(
+        documents[f"{locale}/operating.svg"] = _content_panel(
             copy["operating"]["title"], copy["operating"]["kicker"], copy["operating"]["lines"],
-            description="Operating model and evidence-first working method.", method=copy["operating"]["method"],
+            description="Operating model and evidence-first working method.",
+            meta=("MODEL / OP-01", "METHOD: EVIDENCE-FIRST", "STACK: LABS", "MODE: PUBLIC"),
+            method=copy["operating"]["method"],
         )
         signal_lines = (*copy["signal"]["lines"][:2], f"{duration_label} · mono PCM · 44.1 kHz · {'sin autoplay' if locale == 'es' else 'no autoplay'}.")
-        documents[f"{locale}/signal.svg"] = _section_panel(
+        documents[f"{locale}/signal.svg"] = _content_panel(
             copy["signal"]["title"], copy["signal"]["kicker"], signal_lines,
-            description="Verified Night Sector audio evidence with static playback link label.", button=copy["signal"]["button"],
+            description="Verified Night Sector audio evidence with static playback link label.",
+            meta=("SIGNAL / NS-01", "SRC: BEAT → FLOW", "OUT: GIF · WAV", "AUDIO: STATIC"),
+            button=copy["signal"]["button"],
         )
-        documents[f"{locale}/research.svg"] = _section_panel(
+        documents[f"{locale}/research.svg"] = _content_panel(
             copy["research"]["title"], copy["research"]["kicker"], copy["research"]["lines"],
             description="Research panel documenting both successful and negative experimental results.",
+            meta=("RESEARCH / RS-01", "DOC: NEGATIVE RESULTS", "TOOLS: INSTRUMENTATION", "SRC: OPEN"),
         )
-        documents[f"{locale}/public-work.svg"] = _section_panel(
-            copy["public-work"]["title"], copy["public-work"]["kicker"], copy["public-work"]["lines"],
-            description="Map of public languages, Malbolge work, cross-language systems and FLOW.",
-        )
-        documents[f"{locale}/tools-footer.svg"] = _section_panel(
-            copy["tools-footer"]["title"], copy["tools-footer"]["kicker"], copy["tools-footer"]["lines"],
-            description="Areas, toolchain and the intentionally direct GitHub self-link.",
-        )
-        for project in PROJECTS:
-            documents[f"{locale}/card-{project['slug']}.svg"] = _card(locale, project)
-        chip_kicker = "INVESTIGACIÓN · ENLACE" if locale == "es" else "RESEARCH · LINK"
+        documents[f"{locale}/public-work.svg"] = _work_map(locale)
+        documents[f"{locale}/tools-footer.svg"] = _toolchain(locale)
+        for index, project in enumerate(PROJECTS, start=1):
+            documents[f"{locale}/card-{project['slug']}.svg"] = _card(locale, f"{index:02d}", project)
         for link in RESEARCH_LINKS:
             description = f"Research link to the {link['name']} repository."
-            documents[f"{locale}/chip-{link['slug']}.svg"] = _chip(link["name"], chip_kicker, description)
+            documents[f"{locale}/chip-{link['slug']}.svg"] = _chip(link["name"], "RESEARCH / LINK", description)
         tabs = {
             "01": (copy["projects_tab_title"], "Selected projects section with six linked repository cards."),
             "02": (copy["research"]["title"], "Research section with linked repositories and negative results evidence."),

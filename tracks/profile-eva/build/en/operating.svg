@@ -1,23 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="720" height="264" viewBox="0 0 720 264">
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="720" height="272" viewBox="0 0 720 272">
   <title id="title">SYSTEMS IN EXECUTION</title>
   <desc id="desc">Operating model and evidence-first working method.</desc>
-  <defs>
-    <linearGradient id="energy-rail" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#a6ff00"/>
-      <stop offset="52%" stop-color="#7d45ff"/>
-      <stop offset="100%" stop-color="#a6ff00"/>
-    </linearGradient>
-  </defs>
-  <rect width="720" height="264" fill="#08060d"/>
-  <rect data-role="energy-rail" width="11" height="264" fill="url(#energy-rail)"/>
-  <rect x="22" y="1" width="697" height="262" fill="#21143f" fill-opacity="0.52" stroke="#503184"/>
-  <path d="M35 45 H685" stroke="#503184" stroke-width="1"/>
-<text x="43" y="28" fill="#a6ff00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">OPERATING MODEL / 01</text>
-<text x="43" y="70" fill="#ddd0ff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="24" font-weight="700">SYSTEMS IN EXECUTION</text>
-<text x="43" y="105" fill="#ddd0ff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="500">Experimental languages, runtimes and computational systems.</text>
-<text x="43" y="133" fill="#ddd0ff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="500">I work with representation, execution and observable behavior.</text>
-<text x="43" y="161" fill="#ddd0ff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="500">The unusual is not decoration: it becomes an executable experiment.</text>
-  <rect x="43" y="193" width="632" height="37" fill="#08060d" stroke="#a6ff00" stroke-width="1"/>
-<text x="55" y="217" fill="#a6ff00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">QUESTION → EXECUTABLE EXPERIMENT → EVIDENCE → NEXT QUESTION.</text>
+  <rect width="720" height="272" fill="#07050c"/>
+<text x="24" y="30" fill="#a6ff00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700">OPERATING MODEL / 01</text>
+<text x="24" y="68" fill="#cfc2f5" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="700">SYSTEMS IN EXECUTION</text>
+  <line x1="24" y1="88" x2="468" y2="88" stroke="#3a2a5e" stroke-width="1"/>
+<text x="24" y="122" fill="#cfc2f5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="400">Experimental languages, runtimes and computational systems.</text>
+<text x="24" y="152" fill="#cfc2f5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="400">I work with representation, execution and observable behavior.</text>
+<text x="24" y="182" fill="#cfc2f5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="400">The unusual is not decoration: it becomes an executable experiment.</text>
+  <rect x="24" y="208" width="408" height="40" fill="#120c22" stroke="#a6ff00" stroke-width="1"/>
+<text x="36" y="229" fill="#a6ff00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">QUESTION → EXECUTABLE EXPERIMENT → EVIDENCE → NEXT QUESTION.</text>
+  <line x1="468" y1="34" x2="468" y2="218" stroke="#3a2a5e" stroke-width="1"/>
+<text x="476" y="40" fill="#3a2a5e" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="500">MODEL / OP-01</text>
+<text x="476" y="60" fill="#3a2a5e" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="500">METHOD: EVIDENCE-FIRST</text>
+<text x="476" y="80" fill="#3a2a5e" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="500">STACK: LABS</text>
+<text x="476" y="100" fill="#3a2a5e" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="500">MODE: PUBLIC</text>
 </svg>

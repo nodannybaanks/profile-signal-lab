@@ -59,19 +59,16 @@ def test_every_panel_is_parseable_accessible_and_narrow_enough(bundle: tuple[Pat
         assert "href=" not in path.read_text(encoding="utf-8"), relative
 
 
-def test_every_panel_has_a_continuous_green_to_purple_energy_rail(bundle: tuple[Path, dict[str, Path]]) -> None:
+def test_every_panel_uses_the_structural_grid_and_restrained_accent(bundle: tuple[Path, dict[str, Path]]) -> None:
     _, files = bundle
     for relative, path in files.items():
-        root = ET.fromstring(path.read_bytes())
-        rail = root.find(f".//{SVG}rect[@data-role='energy-rail']")
-        assert rail is not None, relative
-        assert rail.attrib["width"] in {"10", "11", "12"}, relative
-        assert "url(#energy-rail)" == rail.attrib["fill"], relative
-        gradient = root.find(f".//{SVG}linearGradient[@id='energy-rail']")
-        assert gradient is not None, relative
-        stops = gradient.findall(f"{SVG}stop")
-        colors = {stop.attrib["stop-color"] for stop in stops}
-        assert "#a6ff00" in colors and "#7d45ff" in colors, relative
+        svg_text = path.read_text(encoding="utf-8")
+        assert "linearGradient id=\"energy-rail\"" not in svg_text, relative
+        assert "#3a2a5e" in svg_text, relative
+        if relative not in {"common/hero.svg", "common/github-footer.svg"}:
+            green_uses = svg_text.count('fill="#a6ff00"')
+            violet_uses = svg_text.count('fill="#cfc2f5"')
+            assert violet_uses >= green_uses, relative
 
 
 def test_project_cards_preserve_the_approved_order(bundle: tuple[Path, dict[str, Path]]) -> None:
