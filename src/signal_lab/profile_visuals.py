@@ -128,6 +128,7 @@ LOCALIZED = {
                 "GitHub → github.com/DannyBaanks",
             ),
         },
+        "projects_tab_title": "PROYECTOS SELECCIONADOS",
     },
     "en": {
         "operating": {
@@ -179,6 +180,7 @@ LOCALIZED = {
                 "GitHub → github.com/DannyBaanks",
             ),
         },
+        "projects_tab_title": "SELECTED PROJECTS",
     },
 }
 
@@ -311,6 +313,18 @@ def _chip(name: str, kicker: str, description: str) -> str:
     return _document(name, description, 96, body)
 
 
+def _tab(locale: str, key: str, title: str, description: str) -> str:
+    kicker = f"TABS / {key} · {'TOCA PARA ABRIR' if locale == 'es' else 'TAP TO OPEN'}"
+    body = "\n".join(
+        (
+            _svg_text(43, 30, kicker, 10, PALETTE["green"], weight=700),
+            _svg_text(43, 56, title, 17, PALETTE["violet_light"], weight=700, family="ui-sans-serif, system-ui, sans-serif"),
+            _svg_text(650, 56, "▾", 16, PALETTE["green"], weight=700),
+        )
+    )
+    return _document(title, description, 72, body)
+
+
 def scan_for_red_family(svg_text: str) -> tuple[str, ...]:
     """Return red-family colour tokens, rejecting names and dominant red hues."""
     findings: list[str] = []
@@ -388,6 +402,13 @@ def build_profile_visuals(output_dir: Path) -> tuple[Path, ...]:
         for link in RESEARCH_LINKS:
             description = f"Research link to the {link['name']} repository."
             documents[f"{locale}/chip-{link['slug']}.svg"] = _chip(link["name"], chip_kicker, description)
+        tabs = {
+            "01": (copy["projects_tab_title"], "Selected projects section with six linked repository cards."),
+            "02": (copy["research"]["title"], "Research section with linked repositories and negative results evidence."),
+            "03": ("MAPA Y HERRAMIENTAS" if locale == "es" else "MAP & TOOLCHAIN", "Public work map and toolchain section."),
+        }
+        for key, (title, description) in tabs.items():
+            documents[f"{locale}/tab-{key}.svg"] = _tab(locale, key, title, description)
 
     paths: list[Path] = []
     for relative in sorted(documents):

@@ -29,7 +29,7 @@ def validate_profile(repo: Path, provenance: Path) -> ValidationReport:
     expected_assets = {Path("assets/signal/night-sector.gif"), Path("assets/signal/night-sector.wav")}
     expected_assets |= {Path("assets/eva/common/hero.svg"), Path("assets/eva/common/github-footer.svg")}
     for locale in ("es", "en"):
-        expected_assets |= {Path(f"assets/eva/{locale}/{name}.svg") for name in ("operating", "signal", "research", "public-work", "tools-footer")}
+        expected_assets |= {Path(f"assets/eva/{locale}/{name}.svg") for name in ("operating", "signal", "research", "public-work", "tools-footer", "tab-01", "tab-02", "tab-03")}
         expected_assets |= {Path(f"assets/eva/{locale}/card-{p['slug']}.svg") for p in PROJECTS}
         expected_assets |= {Path(f"assets/eva/{locale}/chip-{link['slug']}.svg") for link in RESEARCH_LINKS}
     actual_assets = {path.relative_to(repo) for path in (repo / "assets").rglob("*") if path.is_file()}

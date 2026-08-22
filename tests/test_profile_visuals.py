@@ -38,7 +38,7 @@ def test_build_is_byte_deterministic(tmp_path: Path) -> None:
 def test_bundle_contains_the_complete_localized_modular_system(bundle: tuple[Path, dict[str, Path]]) -> None:
     _, files = bundle
     common = {"common/hero.svg", "common/github-footer.svg"}
-    localized = {"operating.svg", "signal.svg", "research.svg", "public-work.svg", "tools-footer.svg"}
+    localized = {"operating.svg", "signal.svg", "research.svg", "public-work.svg", "tools-footer.svg", "tab-01.svg", "tab-02.svg", "tab-03.svg"}
     cards = {f"card-{project['slug']}.svg" for project in PROJECTS}
     chips = {f"chip-{link['slug']}.svg" for link in RESEARCH_LINKS}
     expected = common | {f"{locale}/{name}" for locale in ("es", "en") for name in localized | cards | chips}
