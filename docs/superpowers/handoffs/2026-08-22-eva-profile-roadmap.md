@@ -96,7 +96,7 @@ Both commits are in the private laboratory worktree and use the exact noreply id
 
 ### Task 1 — Deterministic modular SVG system
 
-Status: **IN PROGRESS**
+Status: **COMPLETE**
 
 Assigned subagent: `/root/eva_task1_assets`
 
@@ -110,7 +110,9 @@ Expected deliverables:
 - deterministic bytes, XML validity, 720 px viewBox, title/desc, contrast/readability, zero-red scan, exact localized assets and card order
 - representative rendered inspection at 720 px and 375 px
 - commit: `feat: generate EVA profile visual system`
-- report: `.superpowers/sdd/2026-08-22-eva-profile-visual-system/task-1-report.md`
+- commits: `555b51b`, `6306b81`
+- tests: full private suite, 34 passed
+- review: independent read-only review completed; mobile sizing, evidence metadata, stale-output cleanup, and scanner-test issues addressed
 
 Controller action when subagent finishes:
 
@@ -122,7 +124,7 @@ Controller action when subagent finishes:
 
 ### Task 2 — Bilingual public README composition and validation
 
-Status: **PENDING**
+Status: **COMPLETE**
 
 Required private files:
 
@@ -165,12 +167,15 @@ Expected commits:
 
 - private: `test: verify EVA profile publication`
 - public: `feat: apply EVA profile visual system`
+- follow-up commits: private `6306b81`, public `9307af6`
+- tests: validator passes; full private suite, 34 passed
+- review: independent Task 2 re-review completed; card copy/order, exact allowlist, links, alt text, SVG checks, and fixed Night Sector hashes verified
 
 After implementation, dispatch independent Task 2 reviewer before publication.
 
 ### Task 3 — Safe publication and live verification
 
-Status: **PENDING**
+Status: **IN PROGRESS**
 
 Before any push:
 
