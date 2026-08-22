@@ -1,0 +1,14 @@
+{
+  "audio_sha256": "72a7154c9994c596f6c766c3761171c6d3bd2620e6f0237009fbcbd12745d192",
+  "beat_engine": "BEAT reference semantics",
+  "beat_engine_revision": "7fcc0cc5912540e1e721925f7c00c81c4f5e5366",
+  "beat_source_sha256": "a02e1725be9f865cdf62a61f64381ef351be5c1eb8e4a75464920239f9ed60d0",
+  "flow_engine": "flow-0.1+trace-1",
+  "flow_engine_revision": "31d7eb9abc3fad5ebd2c6e8d0b8ddbe8e4b018f3",
+  "flow_program_sha256": "f8a023208d0d828592ae868df282afdfa925b6b8ddcab0bef972f52924d15d4f",
+  "flow_trace_sha256": "9879887c74aca40dc1644ccdaf620015acabd038375d966cfbd2fd9b013e57fa",
+  "gif_sha256": "0f5aee9588af98e722f80580c556e5623d824621ec97314191798ba9310f396b",
+  "seed": 42,
+  "signal_trace_sha256": "500894464b6df6986718de987d95e5cfd872600d2254867ae21d1394a8ce3741",
+  "track": "night-sector"
+}
