@@ -175,7 +175,15 @@ After implementation, dispatch independent Task 2 reviewer before publication.
 
 ### Task 3 — Safe publication and live verification
 
-Status: **IN PROGRESS**
+Status: **COMPLETE**
+
+- private main published at `f904758f817c63753e94a6bf4bce0152384fe418`
+- public main published at `9307af68f43789adcf186fc2ed99321d0c00c333`
+- `gh auth status`: DannyBaanks; repository owners, visibility, and default branches verified
+- live README and SVG checks passed; WAV/GIF static responses passed
+- WAV SHA-256: `72a7154c9994c596f6c766c3761171c6d3bd2620e6f0237009fbcbd12745d192`
+- GIF SHA-256: `0f5aee9588af98e722f80580c556e5623d824621ec97314191798ba9310f396b`
+- public worktree retains pre-existing untracked `.gitignore` and `docs/` untouched
 
 Before any push:
 
