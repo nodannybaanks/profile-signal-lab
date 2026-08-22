@@ -49,3 +49,25 @@ def load_flow_runtime() -> ModuleType:
             if name == "flow" or name.startswith("flow."):
                 del sys.modules[name]
         sys.modules.update(saved_flow_modules)
+
+
+def load_flow_draw() -> ModuleType:
+    """Import FLOW's public trace-scene model from its pinned submodule."""
+    saved_flow_modules = {
+        name: module
+        for name, module in sys.modules.items()
+        if name == "flow" or name.startswith("flow.")
+    }
+    for name in saved_flow_modules:
+        del sys.modules[name]
+
+    flow_root = str(_FLOW_ROOT)
+    sys.path.insert(0, flow_root)
+    try:
+        return importlib.import_module("flow.render.draw")
+    finally:
+        sys.path.remove(flow_root)
+        for name in tuple(sys.modules):
+            if name == "flow" or name.startswith("flow."):
+                del sys.modules[name]
+        sys.modules.update(saved_flow_modules)
