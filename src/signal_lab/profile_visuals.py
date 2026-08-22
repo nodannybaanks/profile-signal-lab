@@ -69,6 +69,13 @@ PROJECTS = (
     },
 )
 
+RESEARCH_LINKS = (
+    {"name": "FLOW", "slug": "flow", "url": "https://github.com/DannyBaanks/FLOW"},
+    {"name": "H1", "slug": "h1", "url": "https://github.com/DannyBaanks/H1_hostile_language"},
+    {"name": "intent-lang", "slug": "intent-lang", "url": "https://github.com/DannyBaanks/intent-lang"},
+    {"name": "malbolge-differential", "slug": "malbolge-differential", "url": "https://github.com/DannyBaanks/malbolge-differential"},
+)
+
 
 LOCALIZED = {
     "es": {
@@ -293,6 +300,17 @@ def _card(locale: str, project: dict[str, str]) -> str:
     return _document(project["name"], description, 208, "\n".join(pieces))
 
 
+def _chip(name: str, kicker: str, description: str) -> str:
+    body = "\n".join(
+        (
+            _svg_text(43, 33, kicker, 10, PALETTE["green"], weight=700),
+            _svg_text(43, 68, name, 21, PALETTE["violet_light"], weight=700, family="ui-sans-serif, system-ui, sans-serif"),
+            _svg_text(652, 68, "→", 18, PALETTE["green"], weight=700),
+        )
+    )
+    return _document(name, description, 96, body)
+
+
 def scan_for_red_family(svg_text: str) -> tuple[str, ...]:
     """Return red-family colour tokens, rejecting names and dominant red hues."""
     findings: list[str] = []
@@ -334,7 +352,13 @@ def build_profile_visuals(output_dir: Path) -> tuple[Path, ...]:
     """Write the complete stable SVG bundle and return paths in deterministic order."""
     for stale in output_dir.rglob("*.svg") if output_dir.exists() else ():
         stale.unlink()
-    documents: dict[str, str] = {"common/hero.svg": _hero()}
+    documents: dict[str, str] = {
+        "common/hero.svg": _hero(),
+        "common/github-footer.svg": _chip(
+            "github.com/DannyBaanks", "PROFILE SELF-LINK",
+            "Direct link to the DannyBaanks GitHub profile.",
+        ),
+    }
     duration_label = _verified_duration_label()
     for locale, copy in LOCALIZED.items():
         documents[f"{locale}/operating.svg"] = _section_panel(
@@ -360,6 +384,10 @@ def build_profile_visuals(output_dir: Path) -> tuple[Path, ...]:
         )
         for project in PROJECTS:
             documents[f"{locale}/card-{project['slug']}.svg"] = _card(locale, project)
+        chip_kicker = "INVESTIGACIÓN · ENLACE" if locale == "es" else "RESEARCH · LINK"
+        for link in RESEARCH_LINKS:
+            description = f"Research link to the {link['name']} repository."
+            documents[f"{locale}/chip-{link['slug']}.svg"] = _chip(link["name"], chip_kicker, description)
 
     paths: list[Path] = []
     for relative in sorted(documents):

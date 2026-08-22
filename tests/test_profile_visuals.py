@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from signal_lab.profile_visuals import PROJECTS, build_profile_visuals, scan_for_red_family
+from signal_lab.profile_visuals import PROJECTS, RESEARCH_LINKS, build_profile_visuals, scan_for_red_family
 
 
 SVG = "{http://www.w3.org/2000/svg}"
@@ -37,10 +37,11 @@ def test_build_is_byte_deterministic(tmp_path: Path) -> None:
 
 def test_bundle_contains_the_complete_localized_modular_system(bundle: tuple[Path, dict[str, Path]]) -> None:
     _, files = bundle
-    common = {"common/hero.svg"}
+    common = {"common/hero.svg", "common/github-footer.svg"}
     localized = {"operating.svg", "signal.svg", "research.svg", "public-work.svg", "tools-footer.svg"}
     cards = {f"card-{project['slug']}.svg" for project in PROJECTS}
-    expected = common | {f"{locale}/{name}" for locale in ("es", "en") for name in localized | cards}
+    chips = {f"chip-{link['slug']}.svg" for link in RESEARCH_LINKS}
+    expected = common | {f"{locale}/{name}" for locale in ("es", "en") for name in localized | cards | chips}
     assert set(files) == expected
 
 
