@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="720" height="184" viewBox="0 0 720 184">
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="720" height="208" viewBox="0 0 720 208">
   <title id="title">Autobolge</title>
   <desc id="desc">Autobolge selected project card.</desc>
   <defs>
@@ -9,12 +9,13 @@
       <stop offset="100%" stop-color="#a6ff00"/>
     </linearGradient>
   </defs>
-  <rect width="720" height="184" fill="#08060d"/>
-  <rect data-role="energy-rail" width="11" height="184" fill="url(#energy-rail)"/>
-  <rect x="22" y="1" width="697" height="182" fill="#21143f" fill-opacity="0.52" stroke="#503184"/>
-<text x="43" y="31" fill="#a6ff00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700">MALBOLGE · GENERATION</text>
+  <rect width="720" height="208" fill="#08060d"/>
+  <rect data-role="energy-rail" width="11" height="208" fill="url(#energy-rail)"/>
+  <rect x="22" y="1" width="697" height="206" fill="#21143f" fill-opacity="0.52" stroke="#503184"/>
+<text x="43" y="31" fill="#a6ff00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700">PYTHON · ZIG · SÍNTESIS</text>
 <text x="43" y="79" fill="#ddd0ff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="29" font-weight="700">Autobolge</text>
   <path d="M43 97 H675" stroke="#503184" stroke-width="1"/>
-<text x="43" y="128" fill="#ddd0ff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="500">Generative exploration around Malbolge.</text>
-<text x="43" y="165" fill="#a6ff00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">OPEN REPOSITORY →</text>
+<text x="43" y="128" fill="#ddd0ff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500">A relational synthesizer for Malbolge that executes each candidate and verifies</text>
+<text x="43" y="152" fill="#ddd0ff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500">explicit input and output cases.</text>
+<text x="43" y="185" fill="#a6ff00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">OPEN REPOSITORY →</text>
 </svg>

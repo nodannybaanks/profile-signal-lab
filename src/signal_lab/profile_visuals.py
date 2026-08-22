@@ -23,49 +23,49 @@ PROJECTS = (
         "name": "JAJAJA",
         "slug": "jajaja",
         "url": "https://github.com/DannyBaanks/JAJAJA",
-        "es": "Lenguaje Turing unario: representación mínima, comportamiento máximo.",
-        "en": "Unary Turing language: minimal representation, maximal behavior.",
-        "tag": "UNARY · TURING",
+        "es": "Lenguaje de reescritura unario cuyo alfabeto son repeticiones de ja, Turing-completo y acompañado de una prueba ejecutable.",
+        "en": "A unary rewriting language whose alphabet is repetitions of ja, Turing-complete and accompanied by an executable proof.",
+        "tag": "PYTHON · REESCRITURA · SEMÁNTICA",
     },
     {
         "name": "Autobolge",
         "slug": "autobolge",
         "url": "https://github.com/DannyBaanks/Autobolge",
-        "es": "Exploración generativa alrededor de Malbolge.",
-        "en": "Generative exploration around Malbolge.",
-        "tag": "MALBOLGE · GENERATION",
+        "es": "Sintetizador relacional para Malbolge que ejecuta cada candidato y verifica casos explícitos de entrada y salida.",
+        "en": "A relational synthesizer for Malbolge that executes each candidate and verifies explicit input and output cases.",
+        "tag": "PYTHON · ZIG · SÍNTESIS",
     },
     {
         "name": "MEOW-ENGINE",
         "slug": "meow-engine",
         "url": "https://github.com/DannyBaanks/MEOW-ENGINE",
-        "es": "Una especificación, múltiples sustratos y lenguajes.",
-        "en": "One specification, multiple substrates and languages.",
-        "tag": "CROSS-LANGUAGE · EXECUTION",
+        "es": "Una misma especificación ejecutada sobre múltiples lenguajes y sustratos para observar qué comportamiento permanece invariante.",
+        "en": "One specification executed across multiple languages and substrates to observe which behavior remains invariant.",
+        "tag": "SISTEMAS MULTILENGUAJE · EQUIVALENCIA",
     },
     {
         "name": "Malbolge-Translator",
         "slug": "malbolge-translator",
         "url": "https://github.com/DannyBaanks/Malbolge-Translator",
-        "es": "Traducción e instrumentación de semántica hostil.",
-        "en": "Translation and instrumentation for hostile semantics.",
-        "tag": "MALBOLGE · TRANSLATION",
+        "es": "Toolkit experimental de traducción y síntesis de programas Malbolge con verificación de la salida producida.",
+        "en": "An experimental toolkit for translating and synthesizing Malbolge programs, with verification of the produced output.",
+        "tag": "PYTHON · MALBOLGE · SÍNTESIS",
     },
     {
         "name": "Malbolge-Engine",
         "slug": "malbolge-engine",
         "url": "https://github.com/DannyBaanks/Malbolge-Engine",
-        "es": "Ejecución observable para programas Malbolge.",
-        "en": "Observable execution for Malbolge programs.",
-        "tag": "MALBOLGE · RUNTIME",
+        "es": "Intérprete independiente en C disponible como CLI, servidor JSONL y librería embebible sin dependencias.",
+        "en": "An independent C interpreter available as a CLI, JSONL server, and dependency-free embeddable library.",
+        "tag": "C · RUNTIME · JSONL",
     },
     {
         "name": "Walbolge",
         "slug": "walbolge",
         "url": "https://github.com/DannyBaanks/Walbolge",
-        "es": "Otra superficie para estudiar comportamiento extraño.",
-        "en": "Another surface for studying unusual behavior.",
-        "tag": "MALBOLGE · EXPERIMENT",
+        "es": "Instrumentación estructural de ejecución Malbolge con evidencia reproducible del quine de Lutter.",
+        "en": "Structural instrumentation of Malbolge execution with reproducible evidence of Lutter's quine.",
+        "tag": "PYTHON · INSTRUMENTACIÓN · ANÁLISIS",
     },
 )
 
@@ -192,6 +192,22 @@ def _svg_text(x: int, y: int, value: str, size: int, fill: str, *, weight: int =
     )
 
 
+def _wrap(value: str, width: int = 82) -> tuple[str, ...]:
+    words = value.split()
+    lines: list[str] = []
+    current = ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        if current and len(candidate) > width:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    return tuple(lines)
+
+
 def _document(title: str, description: str, height: int, body: str) -> str:
     """Return one fixed-width SVG document with the shared energy rail."""
     return "\n".join(
@@ -266,16 +282,15 @@ def _hero() -> str:
 
 def _card(locale: str, project: dict[str, str]) -> str:
     description = f"{project['name']} selected project card."
-    body = "\n".join(
-        (
-            _svg_text(43, 31, project["tag"], 10, PALETTE["green"], weight=700),
-            _svg_text(43, 79, project["name"], 29, PALETTE["violet_light"], weight=700, family="ui-sans-serif, system-ui, sans-serif"),
-            f'  <path d="M43 97 H675" stroke="{PALETTE["violet_dim"]}" stroke-width="1"/>',
-            _svg_text(43, 128, project[locale], 15, PALETTE["violet_light"]),
-            _svg_text(43, 165, "OPEN REPOSITORY →", 12, PALETTE["green"], weight=700),
-        )
-    )
-    return _document(project["name"], description, 184, body)
+    pieces = [
+        _svg_text(43, 31, project["tag"], 10, PALETTE["green"], weight=700),
+        _svg_text(43, 79, project["name"], 29, PALETTE["violet_light"], weight=700, family="ui-sans-serif, system-ui, sans-serif"),
+        f'  <path d="M43 97 H675" stroke="{PALETTE["violet_dim"]}" stroke-width="1"/>',
+    ]
+    for index, line in enumerate(_wrap(project[locale])):
+        pieces.append(_svg_text(43, 128 + index * 24, line, 12, PALETTE["violet_light"]))
+    pieces.append(_svg_text(43, 185, "OPEN REPOSITORY →", 11, PALETTE["green"], weight=700))
+    return _document(project["name"], description, 208, "\n".join(pieces))
 
 
 def scan_for_red_family(svg_text: str) -> tuple[str, ...]:
