@@ -59,6 +59,37 @@ def _runtime_positions_by_source(trace: dict, program: Path):
     return runtime, initial, result, log, execution, expected, pid_by_source
 
 
+def _runtime_paths_by_source(trace: dict, program: Path):
+    """Return public runtime spawn/move coordinates for each source note."""
+    *_ignored, execution, _expected, pid_by_source = _runtime_positions_by_source(trace, program)
+    spawn_by_pid = {
+        event["pid"]: event["payload"]
+        for event in execution.events
+        if event["type"] == "PARTICLE_SPAWN" and event["payload"]["src"] == "marker"
+    }
+    moves_by_pid = {
+        pid: [
+            (
+                event["payload"]["x_from"],
+                event["payload"]["y_from"],
+                event["payload"]["x_to"],
+                event["payload"]["y_to"],
+            )
+            for event in execution.events
+            if event["type"] == "PARTICLE_MOVE" and event["pid"] == pid
+        ]
+        for pid in pid_by_source.values()
+    }
+    return {
+        source_index: {
+            "pid": pid,
+            "spawn": (spawn_by_pid[pid]["x"], spawn_by_pid[pid]["y"]),
+            "moves": moves_by_pid[pid],
+        }
+        for source_index, pid in pid_by_source.items()
+    }
+
+
 def test_compiler_is_deterministic_and_uses_absolute_time_slots(tmp_path: Path):
     trace = json.loads(TRACE_PATH.read_text(encoding="utf-8"))
     a_png, a_manifest = tmp_path / "a.png", tmp_path / "a.json"
@@ -160,39 +191,69 @@ def test_source_events_causally_bound_each_runtime_pid(tmp_path: Path):
                 assert instruction == event["payload"]["instr"]
                 assert point["x0"] <= x < point["x1"] and point["y"] - 3 <= y < point["y"] + 4
             else:
-                assert point["x0"] <= event["payload"]["x_from"] < point["x1"]
-                assert point["y"] - 3 <= event["payload"]["y_from"] < point["y"] + 4
+                payload = event["payload"]
+                # FLOW emits MOVE only when the particle remains alive after
+                # moving. Terminal HALT sampling emits DEATH without a MOVE,
+                # so both endpoints must remain inside the source-owned path.
+                assert point["x0"] <= payload["x_from"] < point["x1"]
+                assert point["x0"] <= payload["x_to"] < point["x1"]
+                assert point["y"] - 3 <= payload["y_from"] < point["y"] + 4
+                assert point["y"] - 3 <= payload["y_to"] < point["y"] + 4
 
 
 def test_source_frequency_and_start_mutations_move_only_their_runtime_path(tmp_path: Path):
     original = json.loads(TRACE_PATH.read_text(encoding="utf-8"))
     base_program, base_manifest = tmp_path / "base.png", tmp_path / "base.json"
     compile_signal_trace(original, base_program, base_manifest)
-    *_ignored, base_expected, base_pids = _runtime_positions_by_source(original, base_program)
-    base_positions = {source: (base_expected[source]["x0"], base_expected[source]["y"]) for source in base_pids}
+    base_paths = _runtime_paths_by_source(original, base_program)
 
     frequency_changed = {"events": [dict(event) for event in original["events"]]}
     changed_frequency_index = next(event["index"] for event in frequency_changed["events"] if event["kind"] == "note" and event["actual_hz"] == 156.01229079497907)
-    frequency_changed["events"][changed_frequency_index]["actual_hz"] = 280.0
+    frequency_changed["events"][changed_frequency_index]["actual_hz"] = 180.0
     frequency_program, frequency_manifest = tmp_path / "frequency.png", tmp_path / "frequency.json"
     compile_signal_trace(frequency_changed, frequency_program, frequency_manifest)
-    *_ignored, frequency_expected, frequency_pids = _runtime_positions_by_source(frequency_changed, frequency_program)
-    assert frequency_expected[changed_frequency_index]["y"] != base_expected[changed_frequency_index]["y"]
+    frequency_paths = _runtime_paths_by_source(frequency_changed, frequency_program)
+    base_frequency_path = base_paths[changed_frequency_index]
+    changed_frequency_path = frequency_paths[changed_frequency_index]
+
+    assert base_frequency_path["moves"] and changed_frequency_path["moves"]
+    assert changed_frequency_path["spawn"][0] == base_frequency_path["spawn"][0]
+    frequency_y_delta = changed_frequency_path["spawn"][1] - base_frequency_path["spawn"][1]
+    assert frequency_y_delta != 0
+    assert changed_frequency_path["moves"] == [
+        (x_from, y_from + frequency_y_delta, x_to, y_to + frequency_y_delta)
+        for x_from, y_from, x_to, y_to in base_frequency_path["moves"]
+    ]
     assert all(
-        (frequency_expected[source]["x0"], frequency_expected[source]["y"]) == base_positions[source]
-        for source in base_positions if source != changed_frequency_index
+        frequency_paths[source]["spawn"] == base_paths[source]["spawn"]
+        and frequency_paths[source]["moves"] == base_paths[source]["moves"]
+        for source in base_paths
+        if source != changed_frequency_index
     )
-    assert frequency_pids[changed_frequency_index] in frequency_pids.values()
 
     start_changed = {"events": [dict(event) for event in original["events"]]}
     changed_start_index = start_changed["events"][-1]["index"]
     start_changed["events"][-1]["start_seconds"] += 0.25
     start_program, start_manifest = tmp_path / "start.png", tmp_path / "start.json"
     compile_signal_trace(start_changed, start_program, start_manifest)
-    *_ignored, start_expected, start_pids = _runtime_positions_by_source(start_changed, start_program)
-    assert start_expected[changed_start_index]["x0"] > base_expected[changed_start_index]["x0"]
-    assert all(start_expected[source]["x0"] == base_expected[source]["x0"] for source in base_expected if source != changed_start_index)
-    assert start_pids[changed_start_index] in start_pids.values()
+    start_paths = _runtime_paths_by_source(start_changed, start_program)
+    base_start_path = base_paths[changed_start_index]
+    changed_start_path = start_paths[changed_start_index]
+
+    assert base_start_path["moves"] and changed_start_path["moves"]
+    assert changed_start_path["spawn"][1] == base_start_path["spawn"][1]
+    start_x_delta = changed_start_path["spawn"][0] - base_start_path["spawn"][0]
+    assert start_x_delta > 0
+    assert changed_start_path["moves"] == [
+        (x_from + start_x_delta, y_from, x_to + start_x_delta, y_to)
+        for x_from, y_from, x_to, y_to in base_start_path["moves"]
+    ]
+    assert all(
+        start_paths[source]["spawn"] == base_paths[source]["spawn"]
+        and start_paths[source]["moves"] == base_paths[source]["moves"]
+        for source in base_paths
+        if source != changed_start_index
+    )
 
 
 def test_full_rest_slots_are_neutral_and_never_traversed(tmp_path: Path):

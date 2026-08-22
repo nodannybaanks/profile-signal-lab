@@ -92,3 +92,27 @@ The focused suite now derives expected note X/Y values from the trace directly, 
 FLOW's `INSTRUCTION_EXECUTED` events do not carry coordinates. The test therefore runs the same pinned public `FlowVM` separately and correlates each instruction event via its exact `(tick, pid)` key with the VM's raw log tuple `(tick, pid, x, y, state, instr)`. It verifies that all trace, turn, halt, and move positions for every PID stay inside only that source event's independently calculated time/path rectangle; each expected TURN is exactly once and is ordered after TRACE and before the terminal HALT. It also verifies full neutral rest columns and no log coordinate in a rest slot.
 
 Two causal mutations are covered: changing a non-extremal `actual_hz` moves only that event's expected/runtime spawn Y, while changing the final event's `start_seconds` moves its runtime spawn and movement X without moving unrelated paths. Fresh verification passed `python -m pytest tests/test_signal_to_flow.py -v` (7/7) and `python -m pytest tests -v` (14/14).
+
+## Round 4 direct runtime trajectory and MOVE-destination verification
+
+The mutation test now independently compiles and runs the baseline, the one-field `actual_hz` mutation, and the one-field `start_seconds` mutation. For each run it associates the independently projected source coordinate with the real public-FLOW PID, then extracts that PID's real `PARTICLE_SPAWN` payload and complete ordered `PARTICLE_MOVE` endpoint sequence.
+
+- The non-extremal frequency mutation changes the selected PID's spawn and every movement Y coordinate by the same non-zero offset while its X trajectory stays exact. The mutation preserves adjacent register ordering, and every unrelated source PID retains byte-for-byte-equal runtime spawn and movement coordinates.
+- The final-note start mutation changes the selected PID's spawn and every movement X coordinate by the same positive offset while its Y trajectory stays exact. Every unrelated source PID again retains exact runtime spawn and movement coordinates.
+- The former PID-membership tautologies are removed. Assertions are now made only against observed public runtime event payloads.
+- Every `PARTICLE_MOVE` checks `x_from`, `y_from`, `x_to`, and `y_to` against its independently derived source path. No terminal leakage allowance is needed: the public FLOW runtime emits MOVE only when the particle remains alive after movement, while a terminal HALT is sampled inside the source-owned terminal field and emits DEATH without a MOVE.
+
+Mutation checks temporarily made the compiler ignore the changed `actual_hz` and `start_seconds`, one at a time. In both cases the focused causal test failed at independent source-to-runtime PID association (`StopIteration`), proving the strengthened test detects either broken causal mapping. Those temporary faults were then removed; `src/signal_lab/signal_to_flow.py` has no diff.
+
+Fresh verification:
+
+```text
+python -m pytest tests/test_signal_to_flow.py -v
+# 7 passed in 1.99s
+
+python -m pytest tests -v
+# 14 passed in 3.85s
+
+git diff --check
+# clean (only the existing Windows LF/CRLF working-copy warning)
+```
