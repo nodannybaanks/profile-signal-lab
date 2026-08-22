@@ -18,8 +18,9 @@ MUTED = (113, 139, 159)
 DEATH = (248, 113, 113)
 
 
-def _font(size: int) -> ImageFont.ImageFont:
-    return ImageFont.load_default(size=size)
+def _font() -> ImageFont.ImageFont:
+    """Use Pillow's no-argument default font across the declared Pillow range."""
+    return ImageFont.load_default()
 
 
 def _point(x: float, y: float, width: int, height: int) -> tuple[int, int]:
@@ -69,12 +70,12 @@ def _frame(scene: Any, tick: int, tick_summary: dict[str, Any]) -> Image.Image:
 
     alive = int(tick_summary.get("alive_after", 0))
     trace_cells = len(scene.cells_at(tick))
-    draw.text((12, 10), "NIGHT SECTOR / FLOW", fill=CYAN, font=_font(16))
+    draw.text((12, 10), "NIGHT SECTOR / FLOW", fill=CYAN, font=_font())
     draw.text(
         (344, 12),
         f"tick {tick:02d}  ·  alive {alive:02d}  ·  trace {trace_cells:04d}",
         fill=MUTED,
-        font=_font(13),
+        font=_font(),
     )
     return canvas
 

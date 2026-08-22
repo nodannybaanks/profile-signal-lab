@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
+from signal_lab import render
 from signal_lab.flow_pipeline import execute_flow, verify_replay
 from signal_lab.render import render_trace
 
@@ -41,3 +42,16 @@ def test_renderer_makes_a_compact_trace_derived_github_gif(tmp_path: Path):
     with Image.open(gif) as image:
         assert image.size == (768, 208)
         assert image.n_frames == len(trace["ticks"])
+
+
+def test_renderer_supports_the_pillow_10_0_font_signature(tmp_path: Path, monkeypatch):
+    """Passing Pillow 10.0's no-argument loader must still render the real GIF."""
+    native_load_default = render.ImageFont.load_default
+
+    def pillow_10_0_load_default():
+        return native_load_default()
+
+    monkeypatch.setattr(render.ImageFont, "load_default", pillow_10_0_load_default)
+    gif = render_trace(execute_flow(PROGRAM, seed=42), tmp_path / "pillow-10-0.gif")
+
+    assert gif.read_bytes()[:6] in (b"GIF87a", b"GIF89a")
