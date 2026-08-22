@@ -84,3 +84,11 @@ Fresh generated evidence:
 | `mapping.manifest.json` | `2322b5cd3041e287eae82eea15a7c7db5cf2cccb5d7c2c457dace6e09f9e3f0e` | 34,639 |
 
 The PNG is RGB 3,076 × 64. Public FLOW execution with seed 42 produced 32 initial/final spawned particles, 69 ticks, `final_alive=0`, 4,411 runtime events, 1,890 TRACE executions, 12 TURN+ executions, 19 TURN- executions, and 32 HALT executions. Focused tests passed 5/5; the laboratory suite passed 12/12.
+
+## Round 3 independent source-to-runtime causal verification
+
+The focused suite now derives expected note X/Y values from the trace directly, rather than from compiler return values or the manifest: it independently computes `pixels_per_second = 64 / min(duration_seconds)`, projects `start_seconds` and `start_seconds + duration_seconds`, and normalizes note `actual_hz` into the documented frequency range. It maps each public runtime `PARTICLE_SPAWN` payload `(x, y)` and PID to that expected source event.
+
+FLOW's `INSTRUCTION_EXECUTED` events do not carry coordinates. The test therefore runs the same pinned public `FlowVM` separately and correlates each instruction event via its exact `(tick, pid)` key with the VM's raw log tuple `(tick, pid, x, y, state, instr)`. It verifies that all trace, turn, halt, and move positions for every PID stay inside only that source event's independently calculated time/path rectangle; each expected TURN is exactly once and is ordered after TRACE and before the terminal HALT. It also verifies full neutral rest columns and no log coordinate in a rest slot.
+
+Two causal mutations are covered: changing a non-extremal `actual_hz` moves only that event's expected/runtime spawn Y, while changing the final event's `start_seconds` moves its runtime spawn and movement X without moving unrelated paths. Fresh verification passed `python -m pytest tests/test_signal_to_flow.py -v` (7/7) and `python -m pytest tests -v` (14/14).
