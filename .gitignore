@@ -4,5 +4,10 @@
 __pycache__/
 .pytest_cache/
 *.py[cod]
+*.egg-info/
 build/
 dist/
+!tracks/
+!tracks/night-sector/
+!tracks/night-sector/build/
+!tracks/night-sector/build/**
