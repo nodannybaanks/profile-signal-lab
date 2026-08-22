@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="720" height="80" viewBox="0 0 720 80">
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="720" height="60" viewBox="0 0 720 60">
   <title id="title">intent-lang</title>
   <desc id="desc">Research link to the intent-lang repository.</desc>
-  <rect width="720" height="80" fill="#07050c"/>
-<text x="24" y="48" fill="#a6ff00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">→</text>
-<text x="56" y="48" fill="#cfc2f5" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="700">intent-lang</text>
-<text x="640" y="48" fill="#3a2a5e" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="500">OPEN</text>
-  <line x1="24" y1="78" x2="696" y2="78" stroke="#3a2a5e" stroke-width="1"/>
+  <rect width="720" height="60" fill="#07050c"/>
+<text x="24" y="36" fill="#a6ff00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700">→</text>
+<text x="50" y="36" fill="#cfc2f5" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">intent-lang</text>
+  <line x1="24" y1="58" x2="696" y2="58" stroke="#3a2a5e" stroke-width="1"/>
 </svg>

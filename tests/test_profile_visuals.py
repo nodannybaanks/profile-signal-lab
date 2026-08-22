@@ -64,8 +64,8 @@ def test_every_panel_uses_the_structural_grid_and_restrained_accent(bundle: tupl
     for relative, path in files.items():
         svg_text = path.read_text(encoding="utf-8")
         assert "linearGradient id=\"energy-rail\"" not in svg_text, relative
-        assert "#3a2a5e" in svg_text, relative
         if relative not in {"common/hero.svg", "common/github-footer.svg"}:
+            assert "#3a2a5e" in svg_text, relative
             green_uses = svg_text.count('fill="#a6ff00"')
             violet_uses = svg_text.count('fill="#cfc2f5"')
             assert violet_uses >= green_uses, relative

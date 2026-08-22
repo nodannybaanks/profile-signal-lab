@@ -10,15 +10,16 @@ import re
 
 WIDTH = 720
 # System tokens: restrained EVA palette. Green is an interaction/state accent only;
-# violet builds depth; sans-serif names things, monospace labels the system.
+# violet builds identity/hierarchy; muted violet for metadata; sans names things, mono labels the system.
 PALETTE = {
     "ink": "#07050c",
     "surface": "#120c22",
     "raised": "#1a1230",
     "violet": "#7d45ff",
     "violet_text": "#cfc2f5",
-    "violet_dim": "#3a2a5e",
-    "green": "#a6ff00",
+    "violet_muted": "#8a7aa6",   # metadata - readable but recessive
+    "violet_dim": "#3a2a5e",     # hairlines, rules
+    "green": "#a6ff00",          # affordance/interaction only
 }
 
 MONO = "ui-monospace, SFMono-Regular, Menlo, monospace"
@@ -27,6 +28,14 @@ SANS = "ui-sans-serif, system-ui, sans-serif"
 GUTTER_X = 24
 META_X = 476
 META_RULE_X = 468
+
+# Spacing system
+SPACE = {
+    "major": 24,    # Hero→Signal, Content→Footer
+    "section": 16,  # Signal→Tabs, Tabs→Content
+    "component": 8, # Tab→Tab, Card→Card
+    "micro": 12,    # Trigger→Content
+}
 
 PROJECTS = (
     {
@@ -228,7 +237,7 @@ def _wrap(value: str, width: int = 58) -> tuple[str, ...]:
 
 
 def _document(title: str, description: str, height: int, body: str) -> str:
-    """One fixed-width SVG document with the shared two-column grid baseline."""
+    """One fixed-width SVG document."""
     return "\n".join(
         (
             '<?xml version="1.0" encoding="UTF-8"?>',
@@ -245,12 +254,18 @@ def _document(title: str, description: str, height: int, body: str) -> str:
 def _hairline(x1: int, y: int, x2: int, color: str | None = None) -> str:
     return f'  <line x1="{x1}" y1="{y}" x2="{x2}" y2="{y}" stroke="{color or PALETTE["violet_dim"]}" stroke-width="1"/>'
 
+def _vrule(x: int, y1: int, y2: int, color: str | None = None) -> str:
+    return f'  <line x1="{x}" y1="{y1}" x2="{x}" y2="{y2}" stroke="{color or PALETTE["violet_dim"]}" stroke-width="1"/>'
 
-def _meta_column(lines: tuple[str, ...], *, y_start: int = 40, step: int = 20) -> str:
-    """Right-side system coordinates/metadata column with a shared vertical hairline."""
-    pieces = [f'  <line x1="{META_RULE_X}" y1="34" x2="{META_RULE_X}" y2="218" stroke="{PALETTE["violet_dim"]}" stroke-width="1"/>']
+def _rail(x: int, y1: int, y2: int, color: str = PALETTE["green"]) -> str:
+    """3px green rail for interactive affordance."""
+    return f'  <rect x="{x}" y="{y1}" width="3" height="{y2 - y1}" fill="{color}"/>'
+
+def _meta_column(lines: tuple[str, ...], *, y_start: int = 40, step: int = 20, rule_height: int = 218) -> str:
+    """Right-side metadata column with muted violet text and hairline rule."""
+    pieces = [f'  <line x1="{META_RULE_X}" y1="34" x2="{META_RULE_X}" y2="{34 + rule_height}" stroke="{PALETTE["violet_dim"]}" stroke-width="1"/>']
     for index, line in enumerate(lines):
-        pieces.append(_svg_text(META_X, y_start + index * step, line, 10, PALETTE["violet_dim"], weight=500))
+        pieces.append(_svg_text(META_X, y_start + index * step, line, 10, PALETTE["violet_muted"], weight=500))
     return "\n".join(pieces)
 
 
@@ -261,88 +276,132 @@ def _masthead(locale: str) -> str:
         f'  <rect width="{WIDTH}" height="236" fill="{PALETTE["ink"]}"/>',
         _svg_text(GUTTER_X, 96, "▮", 34, PALETTE["green"], weight=700, family=SANS),
         _svg_text(46, 98, "DANNY BANKS", 40, PALETTE["violet_text"], weight=700, family=SANS),
-        _svg_text(46, 128, "EXPERIMENTAL LANGUAGES, RUNTIMES & SYSTEMS", 13, PALETTE["green"], weight=700),
-        _svg_text(46, 150, "REPRESENTATION · EXECUTION · BEHAVIOR", 13, PALETTE["violet_text"], weight=500),
+        _svg_text(46, 128, "EXPERIMENTAL LANGUAGES, RUNTIMES & SYSTEMS", 13, PALETTE["violet_muted"], weight=500),
+        _svg_text(46, 150, "REPRESENTATION · EXECUTION · BEHAVIOR", 13, PALETTE["violet_muted"], weight=500),
         _svg_text(46, 174, "Evidence before narrative. Jajaja :P", 13, PALETTE["violet_text"], weight=700),
         _meta_column(("PROFILE / 00", "LAB: PROFILE-SIGNAL", "MODE: PUBLIC", "LANG: ES · EN")),
         f'  <rect x="{GUTTER_X}" y="214" width="672" height="2" fill="{PALETTE["green"]}"/>',
         _svg_text(GUTTER_X, 230, f"[ {nav_es} ]", 11, PALETTE["green"], weight=700),
         _svg_text(108, 230, f"[ {nav_en} ]", 11, PALETTE["violet_text"], weight=700),
-        _svg_text(472, 230, "DANNYBAANKS / PROFILE-01", 10, PALETTE["violet_dim"], weight=500),
+        _svg_text(472, 230, "DANNYBAANKS / PROFILE-01", 10, PALETTE["violet_muted"], weight=500),
     ]
     return _document("Danny Banks profile identity", "Editorial masthead with system coordinates and the evidence-first statement.", 236, "\n".join(pieces))
 
 
-def _tab(locale: str, key: str, title: str, description: str) -> str:
+def _tab(locale: str, key: str, title: str, description: str, *, is_open: bool = False) -> str:
+    """Tab trigger: closed = compact with green rail; open = rail connects to content."""
     hint = "TOCA PARA ABRIR" if locale == "es" else "TAP TO OPEN"
+    height = 56
+    rail_h = 56 if not is_open else 68  # open rail extends slightly into content
     pieces = [
-        f'  <rect width="{WIDTH}" height="64" fill="{PALETTE["ink"]}"/>',
-        _svg_text(GUTTER_X, 42, key, 16, PALETTE["violet_text"], weight=700, family=MONO),
-        _svg_text(72, 42, title, 15, PALETTE["violet_text"], weight=700, family=SANS),
-        _svg_text(604, 42, hint, 9, PALETTE["violet_dim"], weight=500, family=MONO),
-        _svg_text(676, 42, "▾", 16, PALETTE["green"], weight=700, family=MONO),
-        _hairline(GUTTER_X, 63, WIDTH - GUTTER_X),
+        f'  <rect width="{WIDTH}" height="{height}" fill="{PALETTE["ink"]}"/>',
+        # Green rail = interactive affordance
+        _rail(GUTTER_X - 3, 0, rail_h),
+        _svg_text(28, 38, key, 14, PALETTE["violet_text"], weight=700, family=MONO),
+        _svg_text(60, 38, title, 14, PALETTE["violet_text"], weight=700, family=SANS),
+        _svg_text(604, 38, "TOCA PARA ABRIR" if locale == "es" else "TAP TO OPEN", 9, PALETTE["violet_muted"], weight=500, family=MONO),
+        _svg_text(676, 38, "▾", 14, PALETTE["green"], weight=700, family=MONO),
+        _hairline(GUTTER_X, height - 1, WIDTH - GUTTER_X),
     ]
-    return _document(title, description, 64, "\n".join(pieces))
+    return _document(title, description, height, "\n".join(pieces))
 
 
 def _content_panel(title: str, kicker: str, lines: tuple[str, ...], *, description: str, meta: tuple[str, ...], method: str | None = None, button: str | None = None) -> str:
-    height = 272 if method else 248 if button else 226
+    """Content panel: no left rail, subtle top hairline, grid layout."""
+    height = 248 if method else 216 if button else 200
     pieces = [
         f'  <rect width="{WIDTH}" height="{height}" fill="{PALETTE["ink"]}"/>',
-        _svg_text(GUTTER_X, 30, kicker, 10, PALETTE["green"], weight=700, family=MONO),
-        _svg_text(GUTTER_X, 68, title, 22, PALETTE["violet_text"], weight=700, family=SANS),
-        _hairline(GUTTER_X, 88, 468),
-        ]
-    y = 122
+        _svg_text(GUTTER_X, 26, kicker, 11, PALETTE["violet_muted"], weight=700, family=MONO),
+        _svg_text(GUTTER_X, 58, title, 20, PALETTE["violet_text"], weight=700, family=SANS),
+        _hairline(GUTTER_X, 76, 468),
+    ]
+    y = 110
     for line in lines:
         pieces.append(_svg_text(GUTTER_X, y, line, 14, PALETTE["violet_text"], weight=400, family=MONO))
-        y += 30
+        y += 28
     if method:
         pieces.extend(
             (
-                f'  <rect x="{GUTTER_X}" y="{y - 4}" width="408" height="40" fill="{PALETTE["surface"]}" stroke="{PALETTE["green"]}" stroke-width="1"/>',
-                _svg_text(GUTTER_X + 12, y + 17, method, 11, PALETTE["green"], weight=700, family=MONO),
+                f'  <rect x="{GUTTER_X}" y="{y - 4}" width="408" height="40" fill="{PALETTE["surface"]}" stroke="{PALETTE["violet_dim"]}" stroke-width="1"/>',
+                _svg_text(GUTTER_X + 12, y + 17, method, 11, PALETTE["violet_text"], weight=700, family=MONO),
             )
         )
+        y += 44
     if button:
         pieces.extend(
             (
-                f'  <rect x="{GUTTER_X}" y="{y - 4}" width="180" height="38" fill="{PALETTE["green"]}"/>',
-                _svg_text(GUTTER_X + 16, y + 16, button, 12, PALETTE["ink"], weight=700, family=MONO),
-                _svg_text(232, y + 16, "TRACE-DERIVED / STATIC WAV", 10, PALETTE["green"], weight=700, family=MONO),
+                f'  <rect x="{GUTTER_X}" y="{y - 4}" width="180" height="38" fill="none" stroke="{PALETTE["green"]}" stroke-width="2"/>',
+                _svg_text(GUTTER_X + 16, y + 16, button, 12, PALETTE["green"], weight=700, family=MONO),
+                _svg_text(232, y + 16, "TRACE-DERIVED / STATIC WAV", 10, PALETTE["violet_muted"], weight=500, family=MONO),
             )
         )
-    pieces.append(_meta_column(meta))
+    pieces.append(_meta_column(meta, rule_height=height - 40))
+    return _document(title, description, height, "\n".join(pieces))
+
+
+def _signal_panel(title: str, kicker: str, lines: tuple[str, ...], *, description: str, meta: tuple[str, ...], button: str | None = None) -> str:
+    """Signal panel: lighter weight, no metadata column, outline button, reduced height."""
+    height = 176
+    pieces = [
+        f'  <rect width="{WIDTH}" height="{height}" fill="{PALETTE["ink"]}"/>',
+        _svg_text(GUTTER_X, 24, kicker, 10, PALETTE["violet_muted"], weight=700, family=MONO),
+        _svg_text(GUTTER_X, 52, title, 18, PALETTE["violet_text"], weight=700, family=SANS),
+        _hairline(GUTTER_X, 70, WIDTH - GUTTER_X),
+    ]
+    y = 98
+    for line in lines:
+        pieces.append(_svg_text(GUTTER_X, y, line, 13, PALETTE["violet_text"], weight=400, family=MONO))
+        y += 26
+    if button:
+        pieces.extend(
+            (
+                f'  <rect x="{GUTTER_X}" y="{y + 2}" width="180" height="36" fill="none" stroke="{PALETTE["green"]}" stroke-width="2"/>',
+                _svg_text(GUTTER_X + 16, y + 26, button, 11, PALETTE["green"], weight=700, family=MONO),
+            )
+        )
     return _document(title, description, height, "\n".join(pieces))
 
 
 def _card(locale: str, index: str, project: dict[str, str]) -> str:
+    """Project card: variable height, outline button affordance, subtle variation."""
+    body_lines = list(_wrap(project[locale], 58))
+    line_count = len(body_lines)
+    height = 150 + line_count * 22  # dynamic height
     pieces = [
-        f'  <rect width="{WIDTH}" height="192" fill="{PALETTE["ink"]}"/>',
-        _svg_text(GUTTER_X, 40, index, 12, PALETTE["green"], weight=700, family=MONO),
-        _svg_text(64, 44, project["name"], 24, PALETTE["violet_text"], weight=700, family=SANS),
-        _svg_text(64, 78, project["tag"], 10, PALETTE["green"], weight=700, family=MONO),
-        _hairline(GUTTER_X, 94, 468),
-        ]
-    for index, line in enumerate(_wrap(project[locale], 58)):
-        pieces.append(_svg_text(GUTTER_X, 120 + index * 22, line, 13, PALETTE["violet_text"], weight=400, family=MONO))
-    pieces.append(_svg_text(588, 172, "OPEN →", 11, PALETTE["green"], weight=700, family=MONO))
-    return _document(project["name"], f"{project['name']} selected project card.", 192, "\n".join(pieces))
+        f'  <rect width="{WIDTH}" height="{height}" fill="{PALETTE["ink"]}"/>',
+        _svg_text(GUTTER_X, 34, index, 11, PALETTE["green"], weight=700, family=MONO),
+        _svg_text(56, 38, project["name"], 22, PALETTE["violet_text"], weight=700, family=SANS),
+        _svg_text(56, 68, project["tag"], 10, PALETTE["green"], weight=700, family=MONO),
+        _hairline(GUTTER_X, 86, 468),
+    ]
+    y = 110
+    for line in body_lines:
+        pieces.append(_svg_text(GUTTER_X, y, line, 13, PALETTE["violet_text"], weight=400, family=MONO))
+        y += 22
+    # OPEN as outline button
+    btn_y = height - 44
+    pieces.extend(
+        (
+            f'  <rect x="{GUTTER_X}" y="{btn_y}" width="110" height="32" fill="none" stroke="{PALETTE["green"]}" stroke-width="2"/>',
+            _svg_text(GUTTER_X + 14, btn_y + 21, "OPEN", 10, PALETTE["green"], weight=700, family=MONO),
+        )
+    )
+    return _document(project["name"], f"{project['name']} selected project card.", height, "\n".join(pieces))
 
 
 def _chip(name: str, kicker: str, description: str) -> str:
+    """Research chip: minimal, arrow affordance, no box."""
     pieces = [
-        f'  <rect width="{WIDTH}" height="80" fill="{PALETTE["ink"]}"/>',
-        _svg_text(GUTTER_X, 48, "→", 16, PALETTE["green"], weight=700, family=MONO),
-        _svg_text(56, 48, name, 18, PALETTE["violet_text"], weight=700, family=SANS),
-        _svg_text(640, 48, "OPEN", 10, PALETTE["violet_dim"], weight=500, family=MONO),
-        _hairline(GUTTER_X, 78, WIDTH - GUTTER_X),
+        f'  <rect width="{WIDTH}" height="60" fill="{PALETTE["ink"]}"/>',
+        _svg_text(GUTTER_X, 36, "→", 14, PALETTE["green"], weight=700, family=MONO),
+        _svg_text(50, 36, name, 16, PALETTE["violet_text"], weight=700, family=SANS),
+        _hairline(GUTTER_X, 58, WIDTH - GUTTER_X),
     ]
-    return _document(name, description, 80, "\n".join(pieces))
+    return _document(name, description, 60, "\n".join(pieces))
 
 
 def _work_map(locale: str) -> str:
+    """Work map: editorial layout, no box, hairlines between rows."""
     rows = (
         ("LANGUAGES / SEMANTICS", "JAJAJA · H1 · intent-lang"),
         ("MALBOLGE", "Autobolge · Translator · Engine · Walbolge"),
@@ -350,46 +409,48 @@ def _work_map(locale: str) -> str:
         ("UNUSUAL REPRESENTATIONS", "FLOW"),
     )
     pieces = [
-        f'  <rect width="{WIDTH}" height="330" fill="{PALETTE["ink"]}"/>',
-        _svg_text(GUTTER_X, 30, "MAP / 05", 10, PALETTE["green"], weight=700, family=MONO),
-        _svg_text(GUTTER_X, 68, "TRABAJO PÚBLICO" if locale == "es" else "PUBLIC WORK", 22, PALETTE["violet_text"], weight=700, family=SANS),
-        _hairline(GUTTER_X, 88, 468),
-        ]
-    y = 126
+        f'  <rect width="{WIDTH}" height="260" fill="{PALETTE["ink"]}"/>',
+        _svg_text(GUTTER_X, 26, "MAP / 05", 10, PALETTE["violet_muted"], weight=700, family=MONO),
+        _svg_text(GUTTER_X, 58, "TRABAJO PÚBLICO" if locale == "es" else "PUBLIC WORK", 20, PALETTE["violet_text"], weight=700, family=SANS),
+        _hairline(GUTTER_X, 76, WIDTH - GUTTER_X),
+    ]
+    y = 110
     for label, items in rows:
-        pieces.append(_svg_text(GUTTER_X, y, label, 11, PALETTE["green"], weight=700, family=MONO))
-        pieces.append(_svg_text(252, y, items, 14, PALETTE["violet_text"], weight=400, family=MONO))
-        y += 50
-    pieces.append(_meta_column(("MAP / PM-05", "NODES: 9", "DOMAINS: 4", "EDGE: FLOW")))
-    return _document("Public work map", "Categorized public repositories map.", 330, "\n".join(pieces))
+        pieces.append(_svg_text(GUTTER_X, y, label, 10, PALETTE["violet_muted"], weight=700, family=MONO))
+        pieces.append(_svg_text(240, y, items, 13, PALETTE["violet_text"], weight=400, family=MONO))
+        y += 42
+    pieces.append(_hairline(GUTTER_X, y + 4, WIDTH - GUTTER_X))
+    pieces.append(_meta_column(("MAP / PM-05", "NODES: 9", "DOMAINS: 4", "EDGE: FLOW"), y_start=40, step=20, rule_height=180))
+    return _document("Public work map", "Categorized public repositories map.", 260, "\n".join(pieces))
 
 
 def _toolchain(locale: str) -> str:
-    domains = ("Languages · runtimes · program synthesis · instrumentation",)
-    stack = ("Python · C · Zig · Rust · TypeScript · graphics systems",)
+    """Toolchain: compact two-column inline, no box."""
     pieces = [
-        f'  <rect width="{WIDTH}" height="230" fill="{PALETTE["ink"]}"/>',
-        _svg_text(GUTTER_X, 30, "TOOLCHAIN / 06", 10, PALETTE["green"], weight=700, family=MONO),
-        _svg_text(GUTTER_X, 68, "ÁREAS / HERRAMIENTAS" if locale == "es" else "AREAS / TOOLCHAIN", 22, PALETTE["violet_text"], weight=700, family=SANS),
-        _hairline(GUTTER_X, 88, 468),
-        _svg_text(GUTTER_X, 130, "DOMAINS", 11, PALETTE["green"], weight=700, family=MONO),
-        _svg_text(180, 130, domains[0], 14, PALETTE["violet_text"], weight=400, family=MONO),
-        _svg_text(GUTTER_X, 176, "STACK", 11, PALETTE["green"], weight=700, family=MONO),
-        _svg_text(180, 176, stack[0], 14, PALETTE["violet_text"], weight=400, family=MONO),
-        _meta_column(("TOOLCHAIN / TC-06", "STACK: NATIVE", "GIT: GH-CLI", "MODE: PUBLIC")),
+        f'  <rect width="{WIDTH}" height="160" fill="{PALETTE["ink"]}"/>',
+        _svg_text(GUTTER_X, 26, "TOOLCHAIN / 06", 10, PALETTE["violet_muted"], weight=700, family=MONO),
+        _svg_text(GUTTER_X, 58, "ÁREAS / HERRAMIENTAS" if locale == "es" else "AREAS / TOOLCHAIN", 20, PALETTE["violet_text"], weight=700, family=SANS),
+        _hairline(GUTTER_X, 76, WIDTH - GUTTER_X),
+        _svg_text(GUTTER_X, 106, "DOMAINS", 10, PALETTE["violet_muted"], weight=700, family=MONO),
+        _svg_text(160, 106, "Languages · runtimes · program synthesis · instrumentation", 13, PALETTE["violet_text"], weight=400, family=MONO),
+        _svg_text(GUTTER_X, 136, "STACK", 10, PALETTE["violet_muted"], weight=700, family=MONO),
+        _svg_text(160, 136, "Python · C · Zig · Rust · TypeScript · graphics systems", 13, PALETTE["violet_text"], weight=400, family=MONO),
+        _hairline(GUTTER_X, 156, WIDTH - GUTTER_X),
+        _meta_column(("TOOLCHAIN / TC-06", "STACK: NATIVE", "GIT: GH-CLI", "MODE: PUBLIC"), y_start=40, step=20, rule_height=80),
     ]
-    return _document("Areas and toolchain", "Domains and technical stack as an editorial toolchain.", 230, "\n".join(pieces))
+    return _document("Areas and toolchain", "Domains and technical stack as an editorial toolchain.", 160, "\n".join(pieces))
 
 
 def _footer() -> str:
+    """Recursive footer: minimal, hairline top, green loop arrow as only affordance."""
     pieces = [
-        f'  <rect width="{WIDTH}" height="96" fill="{PALETTE["ink"]}"/>',
-        _hairline(GUTTER_X, 18, WIDTH - GUTTER_X),
-        _svg_text(GUTTER_X, 52, "RECURSIVE SELF-REFERENCE", 10, PALETTE["green"], weight=700, family=MONO),
-        _svg_text(GUTTER_X, 76, "github.com/DannyBaanks", 14, PALETTE["violet_text"], weight=700, family=SANS),
-        _svg_text(668, 74, "↻", 20, PALETTE["green"], weight=700, family=MONO),
+        f'  <rect width="{WIDTH}" height="72" fill="{PALETTE["ink"]}"/>',
+        _hairline(GUTTER_X, 0, WIDTH - GUTTER_X, PALETTE["green"]),
+        _svg_text(GUTTER_X, 36, "RECURSIVE SELF-REFERENCE", 9, PALETTE["green"], weight=700, family=MONO),
+        _svg_text(GUTTER_X, 56, "github.com/DannyBaanks", 13, PALETTE["violet_text"], weight=700, family=SANS),
+        _svg_text(668, 54, "↻", 18, PALETTE["green"], weight=700, family=MONO),
     ]
-    return _document("GitHub profile self-link", "Recursive self-reference footer linking to the profile itself.", 96, "\n".join(pieces))
+    return _document("GitHub profile self-link", "Recursive self-reference footer linking to the profile itself.", 72, "\n".join(pieces))
 
 
 def scan_for_red_family(svg_text: str) -> tuple[str, ...]:
@@ -446,7 +507,7 @@ def build_profile_visuals(output_dir: Path) -> tuple[Path, ...]:
             method=copy["operating"]["method"],
         )
         signal_lines = (*copy["signal"]["lines"][:2], f"{duration_label} · mono PCM · 44.1 kHz · {'sin autoplay' if locale == 'es' else 'no autoplay'}.")
-        documents[f"{locale}/signal.svg"] = _content_panel(
+        documents[f"{locale}/signal.svg"] = _signal_panel(
             copy["signal"]["title"], copy["signal"]["kicker"], signal_lines,
             description="Verified Night Sector audio evidence with static playback link label.",
             meta=("SIGNAL / NS-01", "SRC: BEAT → FLOW", "OUT: GIF · WAV", "AUDIO: STATIC"),

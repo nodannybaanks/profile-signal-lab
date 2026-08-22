@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="720" height="64" viewBox="0 0 720 64">
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="720" height="56" viewBox="0 0 720 56">
   <title id="title">INVESTIGACIÓN Y EXPERIMENTOS</title>
   <desc id="desc">Research section with linked repositories and negative results evidence.</desc>
-  <rect width="720" height="64" fill="#07050c"/>
-<text x="24" y="42" fill="#cfc2f5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">02</text>
-<text x="72" y="42" fill="#cfc2f5" font-family="ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="700">INVESTIGACIÓN Y EXPERIMENTOS</text>
-<text x="604" y="42" fill="#3a2a5e" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="500">TOCA PARA ABRIR</text>
-<text x="676" y="42" fill="#a6ff00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">▾</text>
-  <line x1="24" y1="63" x2="696" y2="63" stroke="#3a2a5e" stroke-width="1"/>
+  <rect width="720" height="56" fill="#07050c"/>
+  <rect x="21" y="0" width="3" height="56" fill="#a6ff00"/>
+<text x="28" y="38" fill="#cfc2f5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700">02</text>
+<text x="60" y="38" fill="#cfc2f5" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700">INVESTIGACIÓN Y EXPERIMENTOS</text>
+<text x="604" y="38" fill="#8a7aa6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="500">TOCA PARA ABRIR</text>
+<text x="676" y="38" fill="#a6ff00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700">▾</text>
+  <line x1="24" y1="55" x2="696" y2="55" stroke="#3a2a5e" stroke-width="1"/>
 </svg>
