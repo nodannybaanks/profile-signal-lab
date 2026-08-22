@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+import tomllib
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from signal_lab import render
 from signal_lab.flow_pipeline import execute_flow, verify_replay
@@ -44,14 +45,34 @@ def test_renderer_makes_a_compact_trace_derived_github_gif(tmp_path: Path):
         assert image.n_frames == len(trace["ticks"])
 
 
-def test_renderer_supports_the_pillow_10_0_font_signature(tmp_path: Path, monkeypatch):
-    """Passing Pillow 10.0's no-argument loader must still render the real GIF."""
+def test_renderer_uses_pillow_10_1_scalable_font_signature(tmp_path: Path, monkeypatch):
+    """The profile renderer must request the declared scalable font sizes."""
     native_load_default = render.ImageFont.load_default
+    requested_sizes: list[int] = []
 
-    def pillow_10_0_load_default():
-        return native_load_default()
+    def pillow_10_1_load_default(*, size: int):
+        requested_sizes.append(size)
+        return native_load_default(size=size)
 
-    monkeypatch.setattr(render.ImageFont, "load_default", pillow_10_0_load_default)
-    gif = render_trace(execute_flow(PROGRAM, seed=42), tmp_path / "pillow-10-0.gif")
+    monkeypatch.setattr(render.ImageFont, "load_default", pillow_10_1_load_default)
+    gif = render_trace(execute_flow(PROGRAM, seed=42), tmp_path / "pillow-10-1.gif")
 
     assert gif.read_bytes()[:6] in (b"GIF87a", b"GIF89a")
+    assert requested_sizes == [16, 13] * len(execute_flow(PROGRAM, seed=42)["ticks"])
+
+
+def test_profile_typography_remains_readable_after_mobile_scaling(tmp_path: Path):
+    """A fixed tiny font would collapse below legibility at GitHub's 405px width."""
+    project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+    assert "pillow>=10.1,<13" in project["project"]["dependencies"]
+
+    canvas = Image.new("RGB", (768, 208))
+    draw = ImageDraw.Draw(canvas)
+    title_height = draw.textbbox((0, 0), "NIGHT SECTOR / FLOW", font=render._font(16))[3]
+    status_height = draw.textbbox((0, 0), "tick 69 · alive 00", font=render._font(13))[3]
+    assert title_height * 405 / 768 >= 6
+    assert status_height * 405 / 768 >= 5
+
+    gif = render_trace(execute_flow(PROGRAM, seed=42), tmp_path / "mobile-type.gif")
+    with Image.open(gif) as image:
+        assert image.size == (768, 208)
