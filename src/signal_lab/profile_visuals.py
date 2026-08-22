@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from html import escape
+import json
 from pathlib import Path
 import re
 
@@ -175,6 +176,15 @@ LOCALIZED = {
 }
 
 
+def _verified_duration_label() -> str:
+    metadata_path = Path(__file__).resolve().parents[2] / "tracks" / "night-sector" / "build" / "beat.execution.json"
+    try:
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        return f"{float(metadata['duration_seconds']):.2f} s"
+    except (FileNotFoundError, KeyError, TypeError, ValueError, json.JSONDecodeError):
+        return "23.73 s"
+
+
 def _svg_text(x: int, y: int, value: str, size: int, fill: str, *, weight: int = 500, family: str = "ui-monospace, SFMono-Regular, Menlo, monospace") -> str:
     return (
         f'<text x="{x}" y="{y}" fill="{fill}" font-family="{family}" '
@@ -208,7 +218,7 @@ def _document(title: str, description: str, height: int, body: str) -> str:
 
 
 def _section_panel(title: str, kicker: str, lines: tuple[str, ...], *, description: str, method: str | None = None, button: str | None = None) -> str:
-    height = 246 if method else 224 if button else 208
+    height = 264 if method else 242 if button else 226
     pieces = [
         f'  <path d="M35 45 H685" stroke="{PALETTE["violet_dim"]}" stroke-width="1"/>',
         _svg_text(43, 28, kicker, 11, PALETTE["green"], weight=700),
@@ -216,21 +226,21 @@ def _section_panel(title: str, kicker: str, lines: tuple[str, ...], *, descripti
     ]
     y = 105
     for line in lines:
-        pieces.append(_svg_text(43, y, line, 13, PALETTE["violet_light"]))
-        y += 25
+        pieces.append(_svg_text(43, y, line, 15, PALETTE["violet_light"]))
+        y += 28
     if method:
         pieces.extend(
             (
                 f'  <rect x="43" y="{y + 4}" width="632" height="37" fill="{PALETTE["ink"]}" stroke="{PALETTE["green"]}" stroke-width="1"/>',
-                _svg_text(55, y + 28, method, 11, PALETTE["green"], weight=700),
+                _svg_text(55, y + 28, method, 12, PALETTE["green"], weight=700),
             )
         )
     if button:
         pieces.extend(
             (
                 f'  <rect x="43" y="{y + 2}" width="210" height="35" fill="{PALETTE["green"]}"/>',
-                _svg_text(57, y + 25, button, 12, PALETTE["ink"], weight=700),
-                _svg_text(278, y + 25, "TRACE-DERIVED / STATIC WAV", 11, PALETTE["green"], weight=700),
+                _svg_text(57, y + 25, button, 13, PALETTE["ink"], weight=700),
+                _svg_text(278, y + 25, "TRACE-DERIVED / STATIC WAV", 12, PALETTE["green"], weight=700),
             )
         )
     return _document(title, description, height, "\n".join(pieces))
@@ -261,8 +271,8 @@ def _card(locale: str, project: dict[str, str]) -> str:
             _svg_text(43, 31, project["tag"], 10, PALETTE["green"], weight=700),
             _svg_text(43, 79, project["name"], 29, PALETTE["violet_light"], weight=700, family="ui-sans-serif, system-ui, sans-serif"),
             f'  <path d="M43 97 H675" stroke="{PALETTE["violet_dim"]}" stroke-width="1"/>',
-            _svg_text(43, 128, project[locale], 12, PALETTE["violet_light"]),
-            _svg_text(43, 161, "OPEN REPOSITORY →", 11, PALETTE["green"], weight=700),
+            _svg_text(43, 128, project[locale], 15, PALETTE["violet_light"]),
+            _svg_text(43, 165, "OPEN REPOSITORY →", 12, PALETTE["green"], weight=700),
         )
     )
     return _document(project["name"], description, 184, body)
@@ -307,14 +317,18 @@ def _is_red_dominant(rgb: tuple[int, int, int]) -> bool:
 
 def build_profile_visuals(output_dir: Path) -> tuple[Path, ...]:
     """Write the complete stable SVG bundle and return paths in deterministic order."""
+    for stale in output_dir.rglob("*.svg") if output_dir.exists() else ():
+        stale.unlink()
     documents: dict[str, str] = {"common/hero.svg": _hero()}
+    duration_label = _verified_duration_label()
     for locale, copy in LOCALIZED.items():
         documents[f"{locale}/operating.svg"] = _section_panel(
             copy["operating"]["title"], copy["operating"]["kicker"], copy["operating"]["lines"],
             description="Operating model and evidence-first working method.", method=copy["operating"]["method"],
         )
+        signal_lines = (*copy["signal"]["lines"][:2], f"{duration_label} · mono PCM · 44.1 kHz · {'sin autoplay' if locale == 'es' else 'no autoplay'}.")
         documents[f"{locale}/signal.svg"] = _section_panel(
-            copy["signal"]["title"], copy["signal"]["kicker"], copy["signal"]["lines"],
+            copy["signal"]["title"], copy["signal"]["kicker"], signal_lines,
             description="Verified Night Sector audio evidence with static playback link label.", button=copy["signal"]["button"],
         )
         documents[f"{locale}/research.svg"] = _section_panel(

@@ -11,3 +11,6 @@ dist/
 !tracks/night-sector/
 !tracks/night-sector/build/
 !tracks/night-sector/build/**
+!tracks/profile-eva/
+!tracks/profile-eva/build/
+!tracks/profile-eva/build/**
