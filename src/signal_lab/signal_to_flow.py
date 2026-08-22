@@ -1,4 +1,4 @@
-"""Deterministically compile canonical BEAT signal evidence into a FLOW PNG."""
+"""Compile canonical BEAT signal evidence into deterministic FLOW programs."""
 
 from __future__ import annotations
 
@@ -13,11 +13,12 @@ from PIL import Image
 
 BACKGROUND_RGB = (128, 128, 0)
 SPAWN = 255
-NOP = 1
-INC = 2
 TRACE = 24
 TURN_UP = 9
 TURN_DOWN = 10
+HALT = 0
+PATH_RADIUS = 3
+HALT_WIDTH = 8
 
 
 @dataclass(frozen=True)
@@ -29,15 +30,15 @@ class FlowMapping:
     def to_dict(self) -> dict[str, Any]:
         return {
             "background_rgb": list(BACKGROUND_RGB),
-            "bounds_convention": "all region bounds are half-open: x0 <= x < x1 and y0 <= y < y1",
+            "bounds_convention": "all bounds are half-open: x0 <= x < x1 and y0 <= y < y1",
             "dimensions": list(self.dimensions),
             "event_count": self.event_count,
             "mapping_rules": {
-                "frequency_to_y": "each note's normalized actual_hz maps to frequency_y; higher frequencies have smaller image y",
-                "time_to_x": "event time intervals are consecutive half-open X slots whose widths are proportional to duration_seconds",
-                "execution": "exactly one SPAWN marker enters a continuous FLOW spine; TRACE is its bilinear-safe base instruction and two-column blocks carry TURN samples",
-                "register_change": "a higher next frequency uses TURN- (counter-clockwise/up in image coordinates); a lower one uses TURN+ (clockwise/down)",
-                "rest": "the rest reservation region is neutral RGB only; the continuous spine bypasses it in a separately owned spatial region",
+                "time_to_x": "start_seconds and start_seconds + duration_seconds are projected independently onto absolute X coordinates",
+                "frequency_to_y": "normalized note actual_hz maps to frequency_y; higher frequency has smaller image Y",
+                "note_path": "each note owns one frequency-aligned path with one SPAWN, TRACE base cells, optional two-column TURN, and terminal HALT cells",
+                "rest": "each rest owns its full time slot over the full image height; every such pixel is neutral background",
+                "turn_direction": "frequency increase uses TURN- (counter-clockwise/up); decrease uses TURN+ (clockwise/down)",
             },
             "rows": self.rows,
         }
@@ -63,7 +64,7 @@ def _validate_events(trace: dict[str, Any]) -> list[dict[str, Any]]:
         raise ValueError("canonical signal trace must contain an events list")
     for position, event in enumerate(events):
         if not isinstance(event, dict) or event.get("index") != position:
-            raise ValueError(f"event {position} is not a canonical signal event")
+            raise ValueError(f"event {position} is not canonical")
         if event.get("kind") not in {"note", "rest"}:
             raise ValueError(f"event {position} has unsupported kind {event.get('kind')!r}")
         start = _number(event, "start_seconds", position)
@@ -71,45 +72,45 @@ def _validate_events(trace: dict[str, Any]) -> list[dict[str, Any]]:
         frequency = _number(event, "actual_hz", position)
         if start < 0 or duration <= 0:
             raise ValueError(f"event {position} must have non-negative start and positive duration")
-        if (event["kind"] == "note" and frequency <= 0) or (event["kind"] == "rest" and frequency != 0):
-            raise ValueError(f"event {position} has invalid actual_hz for {event['kind']}")
+        if event["kind"] == "note" and frequency <= 0:
+            raise ValueError(f"note event {position} must have positive actual_hz")
+        if event["kind"] == "rest" and frequency != 0:
+            raise ValueError(f"rest event {position} must have actual_hz 0")
     return events
 
 
-def _region(x0: int, x1: int, y0: int, y1: int, role: str) -> dict[str, Any]:
-    return {"role": role, "x0": x0, "x1": x1, "y0": y0, "y1": y1}
+def _paint_path(pixels: Any, bounds: dict[str, int], frequency_y: int, blue: int) -> None:
+    for y in range(bounds["y0"], bounds["y1"]):
+        restoring_green = 255 if y < frequency_y else 0 if y > frequency_y + 1 else 128
+        for x in range(bounds["x0"], bounds["x1"]):
+            pixels[x, y] = (255, restoring_green, blue)
 
 
-def _frequency_y(frequency: float, low: float, high: float, lane_y0: int) -> int:
-    if high == low:
-        return max(2, lane_y0 // 2)
-    normalized = (frequency - low) / (high - low)
-    return 2 + round((1.0 - normalized) * max(1, lane_y0 - 4))
-
-
-def _put_block(pixels: Any, x0: int, x1: int, y0: int, y1: int, blue: int) -> None:
-    for y in range(y0, y1):
+def _paint_instruction(pixels: Any, x0: int, x1: int, bounds: dict[str, int], frequency_y: int, blue: int) -> None:
+    for y in range(bounds["y0"], bounds["y1"]):
+        restoring_green = 255 if y < frequency_y else 0 if y > frequency_y + 1 else 128
         for x in range(x0, x1):
-            pixels[x, y] = (255, 128, blue)
+            pixels[x, y] = (255, restoring_green, blue)
+
+
+def _frequency_y(frequency: float, low: float, high: float, height: int) -> int:
+    low_y, high_y = PATH_RADIUS + 1, height - PATH_RADIUS - 2
+    if high == low:
+        return (low_y + high_y) // 2
+    normalized = (frequency - low) / (high - low)
+    return low_y + round((1.0 - normalized) * (high_y - low_y))
 
 
 def compile_signal_trace(trace: dict, png_path: Path, manifest_path: Path) -> FlowMapping:
-    """Compile only ``trace`` into a deterministic, executable FLOW program."""
+    """Compile only the supplied canonical trace into a real FLOW program."""
     events = _validate_events(trace)
     event_count = len(events)
     height = max(32, 16 + event_count)
-    # A deep lane absorbs the VM's momentum after real TURN instructions while
-    # retaining an isolated top band for frequency coordinates.
-    lane_y0, lane_y1 = 12, height
     durations = [float(event["duration_seconds"]) for event in events]
-    unit = min(durations, default=1.0)
-    slot_widths = [max(16, round(duration / unit * 16)) for duration in durations]
-    x_starts: list[int] = []
-    cursor = 2
-    for slot_width in slot_widths:
-        x_starts.append(cursor)
-        cursor += slot_width
-    width = max(32, cursor + 2)
+    minimum_duration = min(durations, default=1.0)
+    pixels_per_second = 64.0 / minimum_duration
+    timeline_end = max((float(event["start_seconds"]) + float(event["duration_seconds"]) for event in events), default=0.0)
+    width = max(32, 4 + math.ceil(timeline_end * pixels_per_second))
     image = Image.new("RGB", (width, height), BACKGROUND_RGB)
     pixels = image.load()
 
@@ -117,23 +118,26 @@ def compile_signal_trace(trace: dict, png_path: Path, manifest_path: Path) -> Fl
     frequencies = [float(event["actual_hz"]) for event in notes]
     low, high = (min(frequencies), max(frequencies)) if frequencies else (0.0, 0.0)
     rows: list[dict[str, Any]] = []
-    note_rows: dict[int, dict[str, Any]] = {}
     prior_note_frequency: float | None = None
 
-    # First assign disjoint temporal ownership and draw signal-frequency marks.
-    for event, x0, slot_width in zip(events, x_starts, slot_widths, strict=True):
-        x1 = x0 + slot_width
+    for event in events:
         source_index = int(event["index"])
-        time_bounds = {"x0": x0, "x1": x1}
+        start = float(event["start_seconds"])
+        end = start + float(event["duration_seconds"])
+        time_bounds = {
+            "x0": 2 + round(start * pixels_per_second),
+            "x1": 2 + round(end * pixels_per_second),
+        }
+        if time_bounds["x1"] - time_bounds["x0"] < HALT_WIDTH + 6:
+            raise ValueError(f"event {source_index} is too short for a contained FLOW path")
         if event["kind"] == "rest":
             rows.append(
                 {
-                    "bounds": {**time_bounds, "y0": 0, "y1": 1},
+                    "bounds": {**time_bounds, "y0": 0, "y1": height},
                     "frequency_y": None,
                     "kind": "rest",
                     "painted": False,
-                    "register_change": None,
-                    "regions": [_region(x0, x1, 0, 1, "empty_rest")],
+                    "regions": [{"role": "empty_rest", **time_bounds, "y0": 0, "y1": height}],
                     "source_event_index": source_index,
                     "time_bounds": time_bounds,
                     "turn_instruction": None,
@@ -142,87 +146,46 @@ def compile_signal_trace(trace: dict, png_path: Path, manifest_path: Path) -> Fl
             continue
 
         frequency = float(event["actual_hz"])
-        frequency_y = _frequency_y(frequency, low, high, lane_y0)
+        frequency_y = _frequency_y(frequency, low, high, height)
+        path_bounds = {
+            "x0": time_bounds["x0"],
+            "x1": time_bounds["x1"],
+            "y0": frequency_y - PATH_RADIUS,
+            "y1": frequency_y + PATH_RADIUS + 1,
+        }
         register_change: str | None = None
         turn_instruction: str | None = None
         if prior_note_frequency is not None and frequency != prior_note_frequency:
-            # Image y grows downward: counter-clockwise sends a right-moving
-            # particle upward, while clockwise sends it downward.
             if frequency > prior_note_frequency:
                 register_change, turn_instruction = "up", "TURN-"
             else:
                 register_change, turn_instruction = "down", "TURN+"
+        turn_x0 = path_bounds["x0"] + 12
+        turn_x1 = turn_x0 + 2
         row = {
-            "bounds": {**time_bounds, "y0": lane_y0, "y1": lane_y1},
+            "bounds": path_bounds,
+            "expected_turn_count": 1 if turn_instruction else 0,
             "frequency_y": frequency_y,
             "kind": "note",
             "painted": True,
+            "path_bounds": path_bounds,
+            "regions": [{"role": "note_path", **path_bounds}],
             "register_change": register_change,
-            "regions": [
-                _region(x0, x1, lane_y0, lane_y1, "execution_spine"),
-                _region(x1 - 2, x1, frequency_y, frequency_y + 2, "frequency_marker"),
-            ],
             "source_event_index": source_index,
+            "spawn": {"x": path_bounds["x0"], "y": frequency_y},
             "time_bounds": time_bounds,
             "turn_instruction": turn_instruction,
+            "turn_bounds": {"x0": turn_x0, "x1": turn_x1, "y0": path_bounds["y0"], "y1": path_bounds["y1"]} if turn_instruction else None,
         }
+        _paint_path(pixels, path_bounds, frequency_y, TRACE)
+        pixels[path_bounds["x0"], frequency_y] = (255, 128, SPAWN)
+        if turn_instruction == "TURN+":
+            _paint_instruction(pixels, turn_x0, turn_x1, path_bounds, frequency_y, TURN_UP)
+        elif turn_instruction == "TURN-":
+            _paint_instruction(pixels, turn_x0, turn_x1, path_bounds, frequency_y, TURN_DOWN)
+        _paint_instruction(pixels, path_bounds["x1"] - HALT_WIDTH, path_bounds["x1"], path_bounds, frequency_y, HALT)
         rows.append(row)
-        note_rows[source_index] = row
         prior_note_frequency = frequency
-
-    # A horizontal, continuous control spine is owned by the active note.  It
-    # crosses a rest only outside that rest's explicitly neutral reservation.
-    for event, x0, slot_width in zip(events, x_starts, slot_widths, strict=True):
-        x1 = x0 + slot_width
-        if event["kind"] == "note":
-            owner = int(event["index"])
-        else:
-            owner = next((int(events[index]["index"]) for index in range(event["index"] - 1, -1, -1) if events[index]["kind"] == "note"), None)
-            if owner is None:
-                owner = next(int(candidate["index"]) for candidate in events if candidate["kind"] == "note")
-            note_rows[owner]["regions"].append(_region(x0, x1, lane_y0, lane_y1, "rest_bypass"))
-        _put_block(pixels, x0, x1, lane_y0, lane_y1, TRACE)
-
-    # Write only one B==255 marker.  Its neighboring NOP cells make the first
-    # bilinear sample a harmless NOP while preserving one initial particle.
-    first_note = next((row for row in rows if row["kind"] == "note"), None)
-    if first_note is not None:
-        spawn_x = first_note["time_bounds"]["x0"]
-        spawn_y = lane_y0 + 7
-        pixels[spawn_x, spawn_y] = (255, 128, SPAWN)
-
-    for row in rows:
-        if row["kind"] != "note":
-            continue
-        x0 = row["time_bounds"]["x0"]
-        _put_block(pixels, x0 + 2, x0 + 4, lane_y0, lane_y1, TRACE)
-        if row["turn_instruction"] == "TURN+":
-            _put_block(pixels, x0 + 8, x0 + 10, lane_y0, lane_y1, TURN_UP)
-        elif row["turn_instruction"] == "TURN-":
-            # TRACE guards keep interpolation around value 10 away from JMP+.
-            _put_block(pixels, x0 + 8, x0 + 10, lane_y0, lane_y1, TURN_DOWN)
-        _put_block(pixels, x0 + 11, x0 + 13, lane_y0, lane_y1, TRACE)
-        marker = next(region for region in row["regions"] if region["role"] == "frequency_marker")
-        _put_block(pixels, marker["x0"], marker["x1"], marker["y0"], marker["y1"], NOP)
-
-    # The spine exits the right image edge after the final event.  Exiting is
-    # deterministic and avoids a low-valued HALT interpolation zone.
-    if first_note is not None:
-        last_note = next(row for row in reversed(rows) if row["kind"] == "note")
-        exit_x0, exit_x1 = cursor, cursor + 2
-        last_note["regions"].append(_region(exit_x0, exit_x1, lane_y0, lane_y1, "exit"))
-        _put_block(pixels, exit_x0, exit_x1, lane_y0, lane_y1, TRACE)
-
-    # TURN changes velocity, rather than position.  The public VM then samples
-    # this evidence-derived restoring field, which keeps the one particle in
-    # the shared spine while preserving the clockwise/counter-clockwise event.
-    center_y = height // 2
-    for y in range(lane_y0, lane_y1):
-        restoring_g = 255 if y < center_y - 1 else 0 if y > center_y + 1 else 128
-        for x in range(width):
-            red, _green, blue = pixels[x, y]
-            if red == 255:
-                pixels[x, y] = (255, restoring_g, blue)
 
     output_png = Path(png_path)
     output_png.parent.mkdir(parents=True, exist_ok=True)
