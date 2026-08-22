@@ -1,0 +1,6 @@
+[submodule "vendor/BEAT"]
+	path = vendor/BEAT
+	url = https://github.com/DannyBaanks/BEAT
+[submodule "vendor/FLOW"]
+	path = vendor/FLOW
+	url = https://github.com/DannyBaanks/FLOW
