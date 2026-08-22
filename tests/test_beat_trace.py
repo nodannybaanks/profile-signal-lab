@@ -4,7 +4,7 @@ from signal_lab.beat_trace import execute_beat
 
 
 def test_trace_connects_source_to_audio(tmp_path: Path):
-    source = Path("tracks/night-sector/night-sector.beat").read_bytes().strip()
+    source = Path("tracks/night-sector/night-sector.beat").read_bytes()
     result = execute_beat(source, tmp_path / "night-sector.wav")
 
     assert len(source) <= 511 and source.endswith(b"H")
