@@ -10,6 +10,7 @@ from typing import Sequence
 
 from signal_lab.audio_verify import verify_audio
 from signal_lab.beat_trace import BeatExecution, SignalEvent, execute_beat
+from signal_lab.signal_to_flow import FlowMapping, compile_signal_trace
 
 
 def write_canonical_json(path: Path, value: object) -> Path:
@@ -55,17 +56,37 @@ def build_beat(source_path: Path, output_dir: Path) -> BeatExecution:
     return execution
 
 
+def compile_flow(trace_path: Path, output_dir: Path) -> FlowMapping:
+    """Compile canonical signal evidence into its FLOW program and manifest."""
+    trace = json.loads(trace_path.read_text(encoding="utf-8"))
+    if not isinstance(trace, dict):
+        raise ValueError("canonical signal trace must be a JSON object")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    return compile_signal_trace(
+        trace,
+        output_dir / "program.flow.png",
+        output_dir / "mapping.manifest.json",
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build verified BEAT evidence artifacts")
     subcommands = parser.add_subparsers(dest="command", required=True)
     build_parser = subcommands.add_parser("build-beat")
     build_parser.add_argument("source", type=Path)
     build_parser.add_argument("output_dir", type=Path)
+    flow_parser = subcommands.add_parser("compile-flow")
+    flow_parser.add_argument("trace", type=Path)
+    flow_parser.add_argument("output_dir", type=Path)
     arguments = parser.parse_args(argv)
 
     if arguments.command == "build-beat":
         execution = build_beat(arguments.source, arguments.output_dir)
         print(f"verified {len(execution.events)} events in {execution.duration_seconds:.6f} seconds")
+        return 0
+    if arguments.command == "compile-flow":
+        mapping = compile_flow(arguments.trace, arguments.output_dir)
+        print(f"compiled {mapping.event_count} signal events into {mapping.dimensions[0]}x{mapping.dimensions[1]} FLOW")
         return 0
     raise AssertionError(f"unhandled command: {arguments.command}")
 

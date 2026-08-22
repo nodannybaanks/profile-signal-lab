@@ -1,0 +1,68 @@
+# Task 4 — Deterministic signal-to-FLOW compiler
+
+## Result
+
+- Compiler: `src/signal_lab/signal_to_flow.py`
+- Command: `python -m signal_lab.artifacts compile-flow <signal.trace.json> <output-dir>`
+- Canonical input: `tracks/night-sector/build/signal.trace.json` only.
+- Generated artifacts: `tracks/night-sector/build/program.flow.png` and `tracks/night-sector/build/mapping.manifest.json`.
+
+## Mapping rules
+
+- Dimensions are deterministic: the height derives from event count, while duration-proportional consecutive X slots determine width.
+- The manifest uses non-overlapping, half-open regions. Every colored pixel has one source-event owner.
+- `actual_hz` maps to `frequency_y`; higher notes are visually upward (smaller Y).
+- Exactly one SPAWN marker enters an all-event TRACE spine. Two-column TURN blocks encode every register change: `TURN-` for upward frequency motion and `TURN+` for downward motion.
+- Rests reserve a neutral `empty_rest` region; the continuous executable spine crosses their time slot in an explicitly separate, source-owned bypass region.
+
+## Generated artifact inspection
+
+- PNG: RGB, 772 × 64 px, structurally verified with Pillow; 40,168 non-background pixels.
+- Manifest: 48 rows for 48 events, with 32 note rows, 16 neutral rest rows, and 31 register-turn rows.
+- Visual inspection: a continuous FLOW control spine is accompanied by evidence-derived frequency markers; no pixel lacks source-event ownership.
+
+| Artifact | SHA-256 | Bytes |
+| --- | --- | ---: |
+| `program.flow.png` | `f8dca4e00fcbcc1983151f5bbb3cdefeabd925d2cca10842a79446ba35184dea` | 497 |
+| `mapping.manifest.json` | `9bd83fd6f5efac395266974253934ca52ccf693ba0f95ebe8e80a265482411c2` | 32,155 |
+
+## Verification commands
+
+```text
+python -m pytest tests/test_signal_to_flow.py -v
+# 4 passed
+
+python -m pytest tests -v
+# 11 passed
+
+python -m signal_lab.artifacts compile-flow tracks/night-sector/build/signal.trace.json tracks/night-sector/build
+# compiled 48 signal events into 580x64 FLOW
+```
+
+The focused compiler test compiles the same parsed trace twice and asserts byte-identical PNG and manifest files. Structural verification additionally confirmed RGB mode, dimensions, manifest coverage for every non-background pixel, and source-event coverage for all 48 rows. A real pinned FLOW run also terminated with real execution events and TRACE activity.
+
+## Commit
+
+`feat: compile BEAT signal into FLOW`
+
+## Concern
+
+`python -m pytest -v` collects the vendored FLOW test suite as well as repository tests. In that collection mode, pytest inserts `vendor/FLOW` into `sys.path` before `tests/test_engine_loader.py`, causing the pre-existing loader-isolation assertion to fail. `python -m pytest tests -v` (the laboratory suite) passes 11/11; no vendor code was modified.
+
+## Round 1 semantic redesign evidence
+
+The compiler now emits exactly one `B == 255` SPAWN marker. Its neighbours are TRACE cells, so the initial bilinear sample is a harmless NOP-class value without creating additional particles. All other executable instruction blocks are two columns wide across the control spine. The public FLOW VM therefore receives exact TRACE/TURN samples after interpolation, while an evidence-derived vertical restoring vector field keeps the single particle on the continuous spine after TURN momentum changes.
+
+- Bounds are now half-open and every painted pixel has exactly one source-event owner across `regions`; regions never overlap.
+- Each rest exposes an explicit `empty_rest` region and the generated PNG is neutral RGB throughout every such region. The continuous spine passes a rest only in a spatially disjoint `rest_bypass` region owned by its adjacent note.
+- Higher frequency maps upward (smaller `frequency_y`); register increases encode `TURN-`, while decreases encode `TURN+`, matching FLOW's image-coordinate rotation semantics.
+- Integration test runs the pinned real VM twice with seed 42 and asserts deterministic canonical traces, one spawned particle, termination, TRACE execution, both required TURN opcodes, real move events, neutral rest regions, and exclusive ownership.
+
+Fresh generated evidence:
+
+| Artifact | SHA-256 | Bytes |
+| --- | --- | ---: |
+| `program.flow.png` | `f8dca4e00fcbcc1983151f5bbb3cdefeabd925d2cca10842a79446ba35184dea` | 497 |
+| `mapping.manifest.json` | `9bd83fd6f5efac395266974253934ca52ccf693ba0f95ebe8e80a265482411c2` | 32,155 |
+
+The RGB PNG is 772 × 64 pixels with 40,168 non-background pixels. Public FLOW execution (seed 42) completed in 895 ticks with `particles_spawned=1`, `final_alive=0`, 2,303 real trace events, 758 TRACE instruction executions, 29 TURN+ executions, and 24 TURN- executions. Fresh verification: `python -m pytest tests/test_signal_to_flow.py -v` passed 4/4 and `python -m pytest tests -v` passed 11/11.
